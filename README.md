@@ -2,7 +2,7 @@
 
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
-native SDKs: `EzoicAdsSDK` 1.26.0 or later 1.x on iOS and
+native SDKs: `EzoicAdsSDK` 1.27.0 or later 1.x on iOS and
 `com.ezoic.sdk:ezoic-ads-sdk` 1.26.0 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.26.0
+      ref: v1.27.0
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -59,7 +59,7 @@ for the pinned version and checks each file's SHA-256, so the first
 `pod install` needs network access to GitHub. It also installs the
 `PrebidMobile`, `Google-Mobile-Ads-SDK` and `AmazonPublisherServicesSDK` pods
 the native SDK links. CocoaPods builds get exactly the pinned native version;
-Swift Package Manager resolves 1.26.0 or a later 1.x release.
+Swift Package Manager resolves 1.27.0 or a later 1.x release.
 
 The native SDK and Google Mobile Ads ship as static binaries, so the plugin
 must link statically; its podspec declares `static_framework = true`, so this
@@ -209,6 +209,13 @@ with an `EzoicConsentOutcome`; they do not throw for consent results:
   even if the user already decided. In covered US states it opens the US
   privacy settings. It returns `NotRequired` elsewhere, when `cmpEnabled` is
   `false`, when another CMP is present, or when consent is managed by the app.
+- **iOS, App Tracking Transparency denied:** if the user denied (or the
+  device restricts) tracking, the built-in CMP rejects consent automatically
+  and shows no dialog: `presentConsentIfRequired()` returns
+  `Decided(rejectAll)` (then `AlreadyDecided()` once stored),
+  `presentConsentSettings()` returns `Decided(rejectAll)`, and
+  `isPrivacyOptionsRequired()` is `false`. It asks again if the user later
+  allows tracking.
 - **`isPrivacyOptionsRequired()`** (`Future<bool?>`) is `true` in a GDPR region
   or a covered US state while the built-in CMP is in charge, `false`
   otherwise, and `null` until the init request and the US-state configuration
@@ -348,12 +355,12 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.26.0
+      ref: v1.27.0
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.26.0
+      ref: v1.27.0
       path: ezoic_flutter_cmp_sdk
 ```
 

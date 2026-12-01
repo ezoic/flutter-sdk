@@ -18,7 +18,7 @@ Android. Whether GDPR applies, and whether the dialog is on, come from your
 Ezoic settings for the domain you pass to `initialize`.
 
 It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.26.0 on Android and
-`EzoicCmpSDK` 1.26.x from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
+`EzoicCmpSDK` 1.27.x from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
 on iOS.
 
 > **Using Ezoic ads?** Use [`ezoic_flutter_sdk`](../) instead. It already
@@ -45,7 +45,7 @@ dependencies:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.26.0
+      ref: v1.27.0
       path: ezoic_flutter_cmp_sdk
 ```
 
@@ -142,6 +142,14 @@ FutureBuilder<bool?>(
 | `Dismissed()` | The dialog closed without a choice (US privacy settings: closed without saving) |
 | `AlreadyPresenting()` | A consent dialog is already on screen, or being prepared |
 | `Failed(code, message)` | The dialog couldn't be shown. `code`: `1001` not initialized or domain refused by Ezoic (nothing is written), `2001` network, `4001` render, `5002` invalid consent; `-1` when there was no foreground Activity / view controller or the platform call failed |
+
+**iOS, App Tracking Transparency denied:** if the user denied (or the device
+restricts) tracking, the CMP rejects consent automatically and shows no dialog:
+`presentConsentIfRequired()` returns `Decided(rejectAll)` (then
+`AlreadyDecided()` once stored), `presentConsentSettings()` returns
+`Decided(rejectAll)`, and `isPrivacyOptionsRequired()` is `false`
+(`isConsentRequired()` too, once the rejection is stored). It asks again if
+the user later allows tracking.
 
 ## Using your own CMP
 
