@@ -1,3 +1,8 @@
+## 1.27.0
+
+* iOS: if the user denied App Tracking Transparency, the Ezoic CMP now rejects consent automatically and shows no dialog; it asks again if the user later allows tracking. While tracking is denied (or restricted), `presentConsentIfRequired()` returns `Decided(rejectAll)` (then `AlreadyDecided()` once stored), `presentConsentSettings()` returns `Decided(rejectAll)`, and `isPrivacyOptionsRequired()` is `false`. No Dart API changes.
+* Uses native SDK 1.26.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.26.0`, unchanged) and 1.27.0 on iOS (CocoaPods builds get exactly 1.27.0; Swift Package Manager resolves `EzoicAdsSDK` 1.27.0+).
+
 ## 1.26.0
 
 * Wraps native Ezoic Ads SDK 1.26.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.26.0`) and iOS (CocoaPods builds get exactly 1.26.0; Swift Package Manager resolves `EzoicAdsSDK` 1.26.0+). No Dart API changes.
