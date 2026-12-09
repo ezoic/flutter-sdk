@@ -2,6 +2,8 @@
 
 * Uses native SDK 1.28.0 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.28.0`) and 1.27.0 on iOS (`EzoicCmpSDK`) <!-- TODO(1.28.0): iOS 1.28.0 once ezoic-swift-sdk 1.28.0 publishes -->. Swift Package Manager now gets exactly the pinned iOS version (`exact:` instead of `from:` in `Package.swift`). No CMP API changes: released together with `ezoic_flutter_sdk` 1.28.0.
 
+* iOS (CocoaPods): the `EzoicCmpSDK` and `EzoicConsentCore` privacy manifests (`PrivacyInfo.xcprivacy`, shipped inside the static frameworks from native SDK 1.28.0) are packaged as resource bundles (`EzoicCmpSDKPrivacyInfo.bundle`, `EzoicConsentCorePrivacyInfo.bundle`) so they reach the app's privacy report. CocoaPods copies no files out of a static vendored framework. Frameworks without a manifest get no bundle.
+
 ## 1.27.0
 
 * iOS: if the user denied App Tracking Transparency, the Ezoic CMP now rejects consent automatically and shows no dialog; it asks again if the user later allows tracking. While tracking is denied (or restricted), `presentConsentIfRequired()` returns `Decided(rejectAll)` (then `AlreadyDecided()` once stored), `presentConsentSettings()` returns `Decided(rejectAll)`, and `isPrivacyOptionsRequired()` is `false` (`isConsentRequired()` too, once stored). No CMP API changes: released together with `ezoic_flutter_sdk` 1.27.0.

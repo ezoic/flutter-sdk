@@ -73,6 +73,18 @@ unless defined?(EzoicIosSdk)
       relative
     end
 
+    # The privacy manifest of a fetched framework, as a path relative to the
+    # podspec, or nil when the pinned release has none (before 1.28.0). The
+    # `-cocoapods` frameworks are static: CocoaPods links them and copies
+    # nothing out of them, so a PrivacyInfo.xcprivacy at the framework root
+    # never reaches the app or Xcode's privacy report. The podspecs ship it in
+    # a resource bundle instead, as Google-Mobile-Ads-SDK does. Every slice
+    # carries the same manifest; ios-arm64 is always present.
+    def self.privacy_manifest(ios_dir, module_name)
+      relative = "Frameworks/#{module_name}.xcframework/ios-arm64/#{module_name}.framework/PrivacyInfo.xcprivacy"
+      File.file?(File.join(ios_dir, relative)) ? relative : nil
+    end
+
     def self.current?(stamp_file, framework_dir, module_name, version, sha256)
       stamp = JSON.parse(File.read(stamp_file))
       stamp['version'] == version && stamp['sha256'] == sha256 && missing_slices(framework_dir, module_name).empty?

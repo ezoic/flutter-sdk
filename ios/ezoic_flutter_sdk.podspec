@@ -8,6 +8,7 @@ load File.join(__dir__, 'ezoic_ios_sdk.rb')
 pubspec = YAML.load_file(File.join(__dir__, '..', 'pubspec.yaml'))
 # Downloaded and SHA-256-checked at `pod install` (pin: pubspec.yaml ezoic.ios_sdk).
 ads_framework = EzoicIosSdk.fetch(__dir__, 'EzoicAdsSDK', 'EzoicAdsSDKBinary')
+ads_privacy = EzoicIosSdk.privacy_manifest(__dir__, 'EzoicAdsSDKBinary')
 pod_dependencies = pubspec.dig('ezoic', 'ios_sdk', 'pod_dependencies') || {}
 if pod_dependencies.empty?
   raise Pod::Informative, 'ezoic_flutter_sdk: pubspec.yaml has no ezoic.ios_sdk.pod_dependencies'
@@ -29,6 +30,10 @@ ezoic-swift-sdk-dist GitHub release; the CocoaPods trunk pod is not used.
   s.source_files = 'ezoic_flutter_sdk/Sources/ezoic_flutter_sdk/**/*.swift'
   s.dependency 'Flutter'
   s.vendored_frameworks = ads_framework
+  # The framework's PrivacyInfo.xcprivacy (from native 1.28.0), in a resource
+  # bundle so it reaches the app's privacy report (see
+  # EzoicIosSdk.privacy_manifest).
+  s.resource_bundles = { 'EzoicAdsSDKPrivacyInfo' => [ads_privacy] } if ads_privacy
   # EzoicAdsSDKBinary imports the consent core, EzoicConsentCoreBinary, and
   # finds the CMP, EzoicCmpSDKBinary, at runtime. The ezoic_flutter_cmp_sdk pod
   # is the only one that vendors both, so an app that also uses that package

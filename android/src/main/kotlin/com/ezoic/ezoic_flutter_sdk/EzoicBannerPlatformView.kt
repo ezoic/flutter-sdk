@@ -67,6 +67,8 @@ class EzoicBannerPlatformView(
     banner.listener = object : EzoicBannerViewListener {
       override fun onBannerLoaded(b: EzoicBannerView) { post("onLoad", null) }
       override fun onBannerLoadFailed(b: EzoicBannerView, error: EzoicError) {
+        // An extra load while one runs; the running load reports its own result.
+        if (error.code == LOAD_IN_PROGRESS_CODE) return
         post("onError", mapOf("message" to error.message, "code" to error.code))
       }
       override fun onBannerImpression(b: EzoicBannerView) { post("onImpression", null) }

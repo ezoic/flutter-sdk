@@ -78,6 +78,8 @@ class EzoicNativeAdPlatformView: NSObject, FlutterPlatformView, EzoicNativeAdDel
         self.render(ad)
         self.channel.invokeMethod("onLoad", arguments: nil)
       case .failure(let error):
+        // Not a failure of this load (see ezoicLoadInProgressCode).
+        if error.code == ezoicLoadInProgressCode { return }
         self.channel.invokeMethod(
           "onError", arguments: ["message": error.localizedDescription, "code": error.code])
       }

@@ -42,9 +42,13 @@ Future<dynamic> Function(MethodCall call) createEzoicNativeAdMethodCallHandler({
       case 'onError':
         final args =
             (call.arguments as Map?)?.cast<String, dynamic>() ?? const {};
+        final code = (args['code'] as num?)?.toInt() ?? 0;
+        // Not a failure: an extra load while one runs; the running load
+        // reports its own result. The native side drops it too.
+        if (code == EzoicErrorCode.loadInProgress) break;
         onError?.call(EzoicNativeAdError(
           args['message'] as String? ?? 'Unknown error',
-          (args['code'] as num?)?.toInt() ?? 0,
+          code,
         ));
         break;
       case 'onImpression':

@@ -19,6 +19,13 @@ import EzoicAdsSDK
 public let _ezoicBuiltInCmpProviderClass: AnyClass = BuiltInCmpProvider.self
 #endif
 
+/// Native `EzoicError.loadInProgress` (1.28.0): `loadAd()` was called while the
+/// view's previous load was still running. The running load continues and
+/// reports its own result, so the ad views treat it as no event at all (no
+/// onError to Dart, no collapse, no teardown). Compared by code so the plugin
+/// also builds against SDKs that predate the case.
+let ezoicLoadInProgressCode = 3007
+
 public class EzoicFlutterSdkPlugin: NSObject, FlutterPlugin {
   private var messenger: FlutterBinaryMessenger?
 

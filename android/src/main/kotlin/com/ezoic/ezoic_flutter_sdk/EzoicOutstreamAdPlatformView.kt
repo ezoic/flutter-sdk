@@ -76,6 +76,8 @@ class EzoicOutstreamAdPlatformView(
       }
 
       override fun onOutstreamLoadFailed(adView: EzoicOutstreamAdView, error: EzoicError) {
+        // An extra load while one runs; the running load reports its own result.
+        if (error.code == LOAD_IN_PROGRESS_CODE) return
         post("onError", mapOf("message" to error.message, "code" to error.code))
       }
 

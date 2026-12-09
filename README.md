@@ -443,6 +443,12 @@ because GDPR applies and the user has not made a consent choice yet (see
   `EzoicRewardedAdShowException` thrown by `EzoicRewardedAd.show()` (a
   `PlatformException`, so `on PlatformException` still catches it).
 
+`EzoicErrorCode.loadInProgress` (3007) is what the native SDK reports when an
+ad view is asked to load while its previous load is still running; that first
+load still reports its own result. The banner, native and outstream views drop
+3007: it never reaches `onError`, and the view doesn't collapse. You only see
+it if you call the native SDK directly.
+
 `show()` on an interstitial or rewarded ad completes after the ad's
 `onDismissed` (or `onFailedToShow`) callback has run, on both platforms.
 

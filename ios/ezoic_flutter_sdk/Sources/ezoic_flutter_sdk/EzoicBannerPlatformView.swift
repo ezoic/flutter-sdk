@@ -78,6 +78,8 @@ class EzoicBannerPlatformView: NSObject, FlutterPlatformView, EzoicBannerViewDel
 
   func bannerViewDidLoad(_ bannerView: EzoicBannerView) { channel.invokeMethod("onLoad", arguments: nil) }
   func bannerView(_ bannerView: EzoicBannerView, didFailToLoadWithError error: EzoicError) {
+    // An extra load while one runs; the running load reports its own result.
+    if error.code == ezoicLoadInProgressCode { return }
     channel.invokeMethod("onError", arguments: ["message": error.localizedDescription, "code": error.code])
   }
   func bannerViewDidRecordImpression(_ bannerView: EzoicBannerView) { channel.invokeMethod("onImpression", arguments: nil) }
