@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import 'ezoic_ad_unit_id.dart';
+import 'ezoic_error_code.dart';
+
 /// Error delivered to [EzoicInterstitialAd.onFailedToShow] and thrown by
 /// [EzoicInterstitialAd.show] when presentation fails.
 class EzoicInterstitialAdError {
@@ -49,14 +52,16 @@ class EzoicInterstitialAd {
   static const MethodChannel _channel =
       MethodChannel('com.ezoic/ezoic_flutter_sdk');
 
+  /// The id sent to the native SDKs and used in the event channel's name.
+  final String _id;
   late final MethodChannel _eventChannel;
   bool _spent = false;
   bool _destroyed = false;
   bool _released = false;
 
-  EzoicInterstitialAd._(this.adUnitIdentifier) {
-    _eventChannel =
-        MethodChannel('com.ezoic/ezoic_interstitial_ad_$adUnitIdentifier');
+  EzoicInterstitialAd._(this.adUnitIdentifier)
+      : _id = canonicalAdUnitIdentifier(adUnitIdentifier) {
+    _eventChannel = MethodChannel('com.ezoic/ezoic_interstitial_ad_$_id');
     _eventChannel.setMethodCallHandler(_handleEvent);
   }
 
@@ -69,25 +74,26 @@ class EzoicInterstitialAd {
     // of an already-loaded ad sharing the same ad unit id.
     await _channel.invokeMethod<void>(
       'loadInterstitialAd',
-      {'adUnitIdentifier': adUnitIdentifier},
+      {'adUnitIdentifier': canonicalAdUnitIdentifier(adUnitIdentifier)},
     );
     return EzoicInterstitialAd._(adUnitIdentifier);
   }
 
   /// Presents the interstitial ad full-screen. Resolves when the ad is
-  /// dismissed, or throws an [EzoicInterstitialAdError] if the ad was not ready
-  /// or failed to present.
+  /// dismissed, after [onDismissed] has run, or throws an
+  /// [EzoicInterstitialAdError] if the ad was not ready or failed to present
+  /// (on a presentation failure [onFailedToShow] runs first).
   Future<void> show() async {
     try {
       await _channel.invokeMethod<void>(
         'showInterstitialAd',
-        {'adUnitIdentifier': adUnitIdentifier},
+        {'adUnitIdentifier': _id},
       );
       _spent = true;
     } on PlatformException catch (e) {
       throw EzoicInterstitialAdError(
         e.message ?? 'Unknown error',
-        _parseCode(e.details),
+        parseEzoicErrorCode(e.details),
       );
     }
   }
@@ -103,7 +109,7 @@ class EzoicInterstitialAd {
     if (!wasSpent) {
       unawaited(_channel.invokeMethod<void>(
         'destroyInterstitialAd',
-        {'adUnitIdentifier': adUnitIdentifier},
+        {'adUnitIdentifier': _id},
       ).catchError((Object _) {}));
     }
   }
@@ -144,12 +150,5 @@ class EzoicInterstitialAd {
         _release();
         break;
     }
-  }
-
-  static int _parseCode(dynamic details) {
-    if (details is int) return details;
-    if (details is num) return details.toInt();
-    if (details is String) return int.tryParse(details) ?? 0;
-    return 0;
   }
 }

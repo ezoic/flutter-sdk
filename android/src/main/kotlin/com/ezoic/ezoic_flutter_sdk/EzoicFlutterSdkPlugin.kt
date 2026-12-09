@@ -264,18 +264,19 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
     if (adUnitIdentifier == null || id == null) {
       result.error("EzoicAds", "Invalid adUnitIdentifier: $adUnitIdentifier", null); return
     }
-    if (rewardedAds.containsKey(adUnitIdentifier) || loadingRewarded.contains(adUnitIdentifier)) {
+    val key = adUnitKey(id)
+    if (rewardedAds.containsKey(key) || loadingRewarded.contains(key)) {
       result.error(
         "EzoicAds", "An ad is already loaded/loading for ad unit $adUnitIdentifier", null); return
     }
-    loadingRewarded.add(adUnitIdentifier)
+    loadingRewarded.add(key)
     EzoicRewardedAd.load(appContext, id) { r ->
-      loadingRewarded.remove(adUnitIdentifier)
+      loadingRewarded.remove(key)
       r.onSuccess { ad ->
-        ad.listener = makeListener(adUnitIdentifier)
-        rewardedAds[adUnitIdentifier] = ad
-        rewardedChannels.getOrPut(adUnitIdentifier) {
-          MethodChannel(messenger, "com.ezoic/ezoic_rewarded_ad_$adUnitIdentifier")
+        ad.listener = makeListener(key)
+        rewardedAds[key] = ad
+        rewardedChannels.getOrPut(key) {
+          MethodChannel(messenger, "com.ezoic/ezoic_rewarded_ad_$key")
         }
         result.success(null)
       }.onFailure { e ->
@@ -286,11 +287,12 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
 
   private fun handleShowRewardedAd(call: MethodCall, result: MethodChannel.Result) {
     val adUnitIdentifier = call.argument<String>("adUnitIdentifier")
-    val ad = if (adUnitIdentifier != null) rewardedAds[adUnitIdentifier] else null
-    if (adUnitIdentifier == null || ad == null) {
+    val key = adUnitKey(adUnitIdentifier)
+    val ad = if (key != null) rewardedAds[key] else null
+    if (key == null || ad == null) {
       result.error("EzoicAds", "Rewarded ad not loaded for $adUnitIdentifier", null); return
     }
-    if (pendingShows.containsKey(adUnitIdentifier)) {
+    if (pendingShows.containsKey(key)) {
       result.error(
         "EzoicAds", "A show is already in progress for ad unit $adUnitIdentifier", null); return
     }
@@ -300,7 +302,7 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
     }
 
     val show = RewardShow(result)
-    pendingShows[adUnitIdentifier] = show
+    pendingShows[key] = show
     val rewardName = call.argument<String>("rewardName")
     currentActivity.runOnUiThread {
       if (rewardName.isNullOrEmpty()) {
@@ -313,10 +315,10 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
 
   /** Releases a loaded, unshown rewarded ad so the unit can be loaded again. */
   private fun handleDestroyRewardedAd(call: MethodCall, result: MethodChannel.Result) {
-    val adUnitIdentifier = call.argument<String>("adUnitIdentifier")
+    val key = adUnitKey(call.argument<String>("adUnitIdentifier"))
     // A presenting ad is released by its dismiss / failed-to-show listener.
-    if (adUnitIdentifier != null && !pendingShows.containsKey(adUnitIdentifier)) {
-      rewardedAds.remove(adUnitIdentifier)?.let {
+    if (key != null && !pendingShows.containsKey(key)) {
+      rewardedAds.remove(key)?.let {
         it.listener = null
         it.destroy()
       }
@@ -336,7 +338,9 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
         val pending = pendingShows.remove(adUnitIdentifier)
         if (pending != null && !pending.settled) {
           pending.settled = true
-          pending.result.error("EzoicAds", error.message, null)
+          // Posted after the event, so Dart runs onFailedToShow before show()
+          // throws, as on iOS. The details carry the EzoicError code, as on iOS.
+          mainHandler.post { pending.result.error("EzoicAds", error.message, error.code) }
         }
       }
 
@@ -360,16 +364,27 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
         if (pending != null && !pending.settled) {
           pending.settled = true
           val reward = pending.reward
-          pending.result.success(
-            mapOf(
-              "earned" to (reward != null),
-              "type" to (reward?.type ?: ""),
-              "amount" to (reward?.amount ?: 0)
-            )
+          val showResult = mapOf(
+            "earned" to (reward != null),
+            "type" to (reward?.type ?: ""),
+            "amount" to (reward?.amount ?: 0)
           )
+          // Posted after the event, so Dart runs onDismissed before show()
+          // resolves, as on iOS.
+          mainHandler.post { pending.result.success(showResult) }
         }
       }
     }
+
+  /**
+   * The map and event-channel key for an ad unit: its decimal Int, so "012" and
+   * "12" are one unit, as on iOS (which keys by Int and names the channel
+   * `..._12`). The Dart side already sends this form.
+   */
+  private fun adUnitKey(id: Int): String = id.toString()
+
+  private fun adUnitKey(adUnitIdentifier: String?): String? =
+    adUnitIdentifier?.toIntOrNull()?.let { adUnitKey(it) }
 
   private fun cleanup(adUnitIdentifier: String) {
     rewardedAds.remove(adUnitIdentifier)
@@ -386,18 +401,19 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
     if (adUnitIdentifier == null || id == null) {
       result.error("EzoicAds", "Invalid adUnitIdentifier: $adUnitIdentifier", null); return
     }
-    if (interstitialAds.containsKey(adUnitIdentifier) || loadingInterstitial.contains(adUnitIdentifier)) {
+    val key = adUnitKey(id)
+    if (interstitialAds.containsKey(key) || loadingInterstitial.contains(key)) {
       result.error(
         "EzoicAds", "An ad is already loaded/loading for ad unit $adUnitIdentifier", null); return
     }
-    loadingInterstitial.add(adUnitIdentifier)
+    loadingInterstitial.add(key)
     EzoicInterstitialAd.load(appContext, id) { r ->
-      loadingInterstitial.remove(adUnitIdentifier)
+      loadingInterstitial.remove(key)
       r.onSuccess { ad ->
-        ad.listener = makeInterstitialListener(adUnitIdentifier)
-        interstitialAds[adUnitIdentifier] = ad
-        interstitialChannels.getOrPut(adUnitIdentifier) {
-          MethodChannel(messenger, "com.ezoic/ezoic_interstitial_ad_$adUnitIdentifier")
+        ad.listener = makeInterstitialListener(key)
+        interstitialAds[key] = ad
+        interstitialChannels.getOrPut(key) {
+          MethodChannel(messenger, "com.ezoic/ezoic_interstitial_ad_$key")
         }
         result.success(null)
       }.onFailure { e ->
@@ -408,11 +424,12 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
 
   private fun handleShowInterstitialAd(call: MethodCall, result: MethodChannel.Result) {
     val adUnitIdentifier = call.argument<String>("adUnitIdentifier")
-    val ad = if (adUnitIdentifier != null) interstitialAds[adUnitIdentifier] else null
-    if (adUnitIdentifier == null || ad == null) {
+    val key = adUnitKey(adUnitIdentifier)
+    val ad = if (key != null) interstitialAds[key] else null
+    if (key == null || ad == null) {
       result.error("EzoicAds", "Interstitial ad not loaded for $adUnitIdentifier", null); return
     }
-    if (pendingInterstitialShows.containsKey(adUnitIdentifier)) {
+    if (pendingInterstitialShows.containsKey(key)) {
       result.error(
         "EzoicAds", "A show is already in progress for ad unit $adUnitIdentifier", null); return
     }
@@ -421,7 +438,7 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
       result.error("EzoicAds", "No current Activity to present the interstitial ad", null); return
     }
 
-    pendingInterstitialShows[adUnitIdentifier] = InterstitialShow(result)
+    pendingInterstitialShows[key] = InterstitialShow(result)
     // Native show(activity) has no completion lambda, so the show promise is
     // settled from the listener (dismiss = resolve, failed-to-show = reject).
     currentActivity.runOnUiThread {
@@ -431,9 +448,9 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
 
   /** Releases a loaded, unshown interstitial so the unit can be loaded again. */
   private fun handleDestroyInterstitialAd(call: MethodCall, result: MethodChannel.Result) {
-    val adUnitIdentifier = call.argument<String>("adUnitIdentifier")
-    if (adUnitIdentifier != null && !pendingInterstitialShows.containsKey(adUnitIdentifier)) {
-      interstitialAds.remove(adUnitIdentifier)?.let {
+    val key = adUnitKey(call.argument<String>("adUnitIdentifier"))
+    if (key != null && !pendingInterstitialShows.containsKey(key)) {
+      interstitialAds.remove(key)?.let {
         it.listener = null
         it.destroy()
       }
@@ -453,7 +470,9 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
         val pending = pendingInterstitialShows.remove(adUnitIdentifier)
         if (pending != null && !pending.settled) {
           pending.settled = true
-          pending.result.error("EzoicAds", error.message, error.code)
+          // Posted after the event, so Dart runs onFailedToShow before show()
+          // throws, as on iOS.
+          mainHandler.post { pending.result.error("EzoicAds", error.message, error.code) }
         }
       }
 
@@ -471,7 +490,9 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
         cleanupInterstitial(adUnitIdentifier)
         if (pending != null && !pending.settled) {
           pending.settled = true
-          pending.result.success(null)
+          // Posted after the event, so Dart runs onDismissed before show()
+          // resolves, as on iOS.
+          mainHandler.post { pending.result.success(null) }
         }
       }
     }

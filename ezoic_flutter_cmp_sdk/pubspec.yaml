@@ -1,6 +1,6 @@
 name: ezoic_flutter_cmp_sdk
 description: Ezoic CMP for Flutter (IAB TCF consent in GDPR regions, notice and "Do Not Sell" choice in covered US states) for Ezoic publishers whose app doesn't use Ezoic ads.
-version: 1.27.0
+version: 1.28.0
 homepage: https://github.com/ezoic/flutter-sdk/tree/master/ezoic_flutter_cmp_sdk
 publish_to: none
 
@@ -32,6 +32,9 @@ flutter:
 # GitHub release and checks each against its sha256. ezoic_flutter_sdk's pod
 # uses this pod's copy of the consent core. Set by tool/pin_ios_sdk.sh; Swift
 # Package Manager builds don't use it.
+# TODO(1.28.0): still the iOS 1.27.0 pins. Once ezoic-swift-sdk 1.28.0 is on
+# ezoic-swift-sdk-dist, run tool/pin_ios_sdk.sh 1.28.0 and set both
+# Package.swift files to exact: "1.28.0".
 ezoic:
   ios_sdk:
     version: 1.27.0

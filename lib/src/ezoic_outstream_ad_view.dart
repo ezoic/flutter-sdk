@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 import 'ezoic_ad_collapse.dart';
+import 'ezoic_ad_unit_id.dart';
 import 'ezoic_consent.dart';
 
 /// Error delivered to [EzoicOutstreamAdView.onError] when an outstream ad fails
@@ -112,30 +113,36 @@ void attachEzoicOutstreamAdChannel(
 /// supplied handlers. Unlike the native ad unit there is no separate ad object
 /// — the platform-view IS the ad.
 ///
-/// Platform views fill their parent's constraints, so size the ad by wrapping
-/// it in a [SizedBox] (or another constrained parent). When a load does not
-/// fill and [collapseOnNoFill] is true, the widget collapses to
-/// [SizedBox.shrink]:
+/// The widget fills the available width and sets its own height: the height
+/// the native SDK reports through [onSizeChange] once an ad loads, and
+/// [defaultHeight] until then. When a load does not fill and [collapseOnNoFill]
+/// is true, the height drops to zero (the native view stays mounted). Don't
+/// wrap it in a fixed-height parent: a parent's tight height overrides the
+/// widget's own, so it can neither collapse nor take the creative's height.
 ///
 /// ```dart
-/// SizedBox(
-///   height: 200,
-///   child: EzoicOutstreamAdView(
-///     adUnitIdentifier: '12345',
-///     onLoad: () => debugPrint('outstream loaded'),
-///     onSizeChange: (width, height) =>
-///         debugPrint('outstream size $width x $height'),
-///   ),
+/// EzoicOutstreamAdView(
+///   adUnitIdentifier: '12345',
+///   onLoad: () => debugPrint('outstream loaded'),
+///   onSizeChange: (width, height) =>
+///       debugPrint('outstream size $width x $height'),
 /// )
 /// ```
+///
+/// Changing [adUnitIdentifier] or [collapseOnNoFill] replaces the native ad
+/// with a new one built from the new values.
 class EzoicOutstreamAdView extends StatefulWidget {
+  /// The height before the native SDK reports the creative's size: the
+  /// outstream player is 640x360.
+  static const double defaultHeight = 360;
+
   /// The Ezoic ad unit identifier. Crosses the bridge as a string and is
   /// coerced to a native `Int`.
   final String adUnitIdentifier;
 
   /// Collapse the widget when a load fails and no ad is displayed.
   ///
-  /// Defaults to `true`. Set to `false` to keep the parent-sized box on a
+  /// Defaults to `true`. Set to `false` to keep the widget's height on a
   /// no-fill.
   final bool collapseOnNoFill;
 
@@ -160,7 +167,7 @@ class EzoicOutstreamAdView extends StatefulWidget {
   /// Called when the displayed ad size changes.
   ///
   /// Reports the creative size in dp/pt after a successful load, or `0, 0`
-  /// when the view collapses.
+  /// when the view collapses. The widget takes the reported height.
   final void Function(double width, double height)? onSizeChange;
 
   const EzoicOutstreamAdView({
@@ -185,13 +192,46 @@ class _EzoicOutstreamAdViewState extends State<EzoicOutstreamAdView> {
 
   bool _collapsed = false;
 
+  /// The last non-zero height the native SDK reported, or null before one.
+  double? _reportedHeight;
+  MethodChannel? _channel;
+
+  /// The creation parameters as one value; keys the platform view so a change
+  /// recreates the native ad (see EzoicBannerView).
+  static String _identity(EzoicOutstreamAdView w) =>
+      '${canonicalAdUnitIdentifier(w.adUnitIdentifier)}|${w.collapseOnNoFill}';
+
   Map<String, dynamic> get _creationParams => {
-        'adUnitIdentifier': widget.adUnitIdentifier,
+        'adUnitIdentifier': canonicalAdUnitIdentifier(widget.adUnitIdentifier),
         'collapseOnNoFill': widget.collapseOnNoFill,
       };
 
-  void _onPlatformViewCreated(int id) {
+  @override
+  void didUpdateWidget(EzoicOutstreamAdView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_identity(oldWidget) != _identity(widget)) {
+      _detachChannel();
+      _collapsed = false;
+      _reportedHeight = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _detachChannel();
+    super.dispose();
+  }
+
+  void _detachChannel() {
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+  }
+
+  void _onPlatformViewCreated(int id, String identity) {
+    if (!mounted || identity != _identity(widget)) return;
+    _detachChannel();
     final channel = MethodChannel('com.ezoic/ezoic_outstream_ad_view_$id');
+    _channel = channel;
     attachEzoicOutstreamAdChannel(
       channel,
       onLoad: () => widget.onLoad?.call(),
@@ -206,34 +246,50 @@ class _EzoicOutstreamAdViewState extends State<EzoicOutstreamAdView> {
 
   void _handleSizeChange(double width, double height) {
     widget.onSizeChange?.call(width, height);
+    if (!mounted) return;
     final collapsed = shouldCollapse(
       collapseOnNoFill: widget.collapseOnNoFill,
       height: height,
     );
-    if (collapsed != _collapsed && mounted) {
-      setState(() => _collapsed = collapsed);
+    final reported = height > 0 ? height : _reportedHeight;
+    if (collapsed != _collapsed || reported != _reportedHeight) {
+      setState(() {
+        _collapsed = collapsed;
+        _reportedHeight = reported;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_collapsed) {
-      return const SizedBox.shrink();
-    }
-
+    final identity = _identity(widget);
+    final key = ValueKey<String>(identity);
+    final Widget platformView;
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return AndroidView(
+      platformView = AndroidView(
+        key: key,
         viewType: _viewType,
         creationParams: _creationParams,
         creationParamsCodec: const StandardMessageCodec(),
-        onPlatformViewCreated: _onPlatformViewCreated,
+        onPlatformViewCreated: (id) => _onPlatformViewCreated(id, identity),
+      );
+    } else {
+      platformView = UiKitView(
+        key: key,
+        viewType: _viewType,
+        creationParams: _creationParams,
+        creationParamsCodec: const StandardMessageCodec(),
+        onPlatformViewCreated: (id) => _onPlatformViewCreated(id, identity),
       );
     }
-    return UiKitView(
-      viewType: _viewType,
-      creationParams: _creationParams,
-      creationParamsCodec: const StandardMessageCodec(),
-      onPlatformViewCreated: _onPlatformViewCreated,
+
+    // Collapsed: zero height, but the platform view stays mounted so the
+    // native ad survives (removing it would destroy the native view).
+    return SizedBox(
+      height: _collapsed
+          ? 0
+          : (_reportedHeight ?? EzoicOutstreamAdView.defaultHeight),
+      child: platformView,
     );
   }
 }

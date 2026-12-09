@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
+import 'ezoic_ad_unit_id.dart';
 import 'ezoic_consent.dart';
 import 'ezoic_native_ad_style.dart';
 
@@ -163,22 +164,43 @@ class _EzoicNativeAdViewState extends State<EzoicNativeAdView> {
 
   MethodChannel? _channel;
 
+  /// Keys the platform view: a new ad unit needs a new native ad. A style
+  /// change doesn't; it goes through `setStyle`.
+  String get _adUnitId => canonicalAdUnitIdentifier(widget.adUnitIdentifier);
+
   Map<String, dynamic> get _creationParams => {
-        'adUnitIdentifier': widget.adUnitIdentifier,
+        'adUnitIdentifier': _adUnitId,
         'adStyle': widget.adStyle.toMap(),
       };
 
   @override
   void didUpdateWidget(EzoicNativeAdView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.adStyle != oldWidget.adStyle) {
+    if (canonicalAdUnitIdentifier(oldWidget.adUnitIdentifier) != _adUnitId) {
+      // The keyed platform view is replaced and the new one is created with
+      // the current style.
+      _detachChannel();
+    } else if (widget.adStyle != oldWidget.adStyle) {
       unawaited(_channel
           ?.invokeMethod<void>('setStyle', widget.adStyle.toMap())
           .catchError((_) {}));
     }
   }
 
-  void _onPlatformViewCreated(int id) {
+  @override
+  void dispose() {
+    _detachChannel();
+    super.dispose();
+  }
+
+  void _detachChannel() {
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+  }
+
+  void _onPlatformViewCreated(int id, String adUnitId) {
+    if (!mounted || adUnitId != _adUnitId) return;
+    _detachChannel();
     final channel = MethodChannel('com.ezoic/ezoic_native_ad_view_$id');
     _channel = channel;
     attachEzoicNativeAdChannel(
@@ -194,19 +216,23 @@ class _EzoicNativeAdViewState extends State<EzoicNativeAdView> {
 
   @override
   Widget build(BuildContext context) {
+    final adUnitId = _adUnitId;
+    final key = ValueKey<String>(adUnitId);
     if (defaultTargetPlatform == TargetPlatform.android) {
       return AndroidView(
+        key: key,
         viewType: _viewType,
         creationParams: _creationParams,
         creationParamsCodec: const StandardMessageCodec(),
-        onPlatformViewCreated: _onPlatformViewCreated,
+        onPlatformViewCreated: (id) => _onPlatformViewCreated(id, adUnitId),
       );
     }
     return UiKitView(
+      key: key,
       viewType: _viewType,
       creationParams: _creationParams,
       creationParamsCodec: const StandardMessageCodec(),
-      onPlatformViewCreated: _onPlatformViewCreated,
+      onPlatformViewCreated: (id) => _onPlatformViewCreated(id, adUnitId),
     );
   }
 }

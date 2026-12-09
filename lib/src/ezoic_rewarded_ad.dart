@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+import 'ezoic_ad_unit_id.dart';
+import 'ezoic_error_code.dart';
+
 /// A reward earned by the user for completing a rewarded ad.
 ///
 /// The values mirror the reward configured on the GAM rewarded ad unit.
@@ -36,6 +39,48 @@ class EzoicRewardedAdError {
   /// Native `EzoicError` code for the show failure.
   final int code;
   const EzoicRewardedAdError(this.message, this.code);
+}
+
+/// Thrown by [EzoicRewardedAd.show] when the ad was not ready or failed to
+/// present.
+///
+/// It is a [PlatformException] with the same [code] (`"EzoicAds"`), [message]
+/// and [details] as before, so existing `on PlatformException` handlers keep
+/// working. [errorCode] is the native `EzoicError` code (`0` when the failure
+/// has none, e.g. the ad was not loaded), and [error] carries the same values
+/// as an [EzoicRewardedAdError], the type [EzoicRewardedAd.onFailedToShow]
+/// receives.
+class EzoicRewardedAdShowException extends PlatformException {
+  /// Native `EzoicError` code for the show failure, or `0`.
+  final int errorCode;
+
+  EzoicRewardedAdShowException({
+    super.code = 'EzoicAds',
+    super.message,
+    super.details,
+    super.stacktrace,
+    required this.errorCode,
+  });
+
+  /// Wraps a [PlatformException] from the native `showRewardedAd` call.
+  factory EzoicRewardedAdShowException.fromPlatformException(
+      PlatformException e) {
+    return EzoicRewardedAdShowException(
+      code: e.code,
+      message: e.message,
+      details: e.details,
+      stacktrace: e.stacktrace,
+      errorCode: parseEzoicErrorCode(e.details),
+    );
+  }
+
+  /// The failure as an [EzoicRewardedAdError].
+  EzoicRewardedAdError get error =>
+      EzoicRewardedAdError(message ?? 'Unknown error', errorCode);
+
+  @override
+  String toString() =>
+      'EzoicRewardedAdShowException($code, $message, errorCode: $errorCode)';
 }
 
 /// A rewarded ad. Use [load] to fetch an ad ahead of time, then call [show] to
@@ -77,14 +122,16 @@ class EzoicRewardedAd {
   static const MethodChannel _channel =
       MethodChannel('com.ezoic/ezoic_flutter_sdk');
 
+  /// The id sent to the native SDKs and used in the event channel's name.
+  final String _id;
   late final MethodChannel _eventChannel;
   bool _spent = false;
   bool _destroyed = false;
   bool _released = false;
 
-  EzoicRewardedAd._(this.adUnitIdentifier) {
-    _eventChannel =
-        MethodChannel('com.ezoic/ezoic_rewarded_ad_$adUnitIdentifier');
+  EzoicRewardedAd._(this.adUnitIdentifier)
+      : _id = canonicalAdUnitIdentifier(adUnitIdentifier) {
+    _eventChannel = MethodChannel('com.ezoic/ezoic_rewarded_ad_$_id');
     _eventChannel.setMethodCallHandler(_handleEvent);
   }
 
@@ -97,24 +144,31 @@ class EzoicRewardedAd {
     // of an already-loaded ad sharing the same ad unit id.
     await _channel.invokeMethod<void>(
       'loadRewardedAd',
-      {'adUnitIdentifier': adUnitIdentifier},
+      {'adUnitIdentifier': canonicalAdUnitIdentifier(adUnitIdentifier)},
     );
     return EzoicRewardedAd._(adUnitIdentifier);
   }
 
   /// Presents the rewarded ad full-screen. Resolves with the earned
   /// [EzoicReward], or `null` if the ad was dismissed before the reward was
-  /// earned. Throws a [PlatformException] if the ad was not ready or failed to
-  /// present.
+  /// earned, after [onDismissed] has run. Throws an
+  /// [EzoicRewardedAdShowException] (a [PlatformException]) if the ad was not
+  /// ready or failed to present; on a presentation failure [onFailedToShow]
+  /// runs first.
   Future<EzoicReward?> show({String? rewardName}) async {
-    final args = <String, dynamic>{'adUnitIdentifier': adUnitIdentifier};
+    final args = <String, dynamic>{'adUnitIdentifier': _id};
     if (rewardName != null) {
       args['rewardName'] = rewardName;
     }
-    final result = await _channel.invokeMapMethod<String, dynamic>(
-      'showRewardedAd',
-      args,
-    );
+    final Map<String, dynamic>? result;
+    try {
+      result = await _channel.invokeMapMethod<String, dynamic>(
+        'showRewardedAd',
+        args,
+      );
+    } on PlatformException catch (e) {
+      throw EzoicRewardedAdShowException.fromPlatformException(e);
+    }
     _spent = true;
     return EzoicReward.fromShowResult(result);
   }
@@ -130,7 +184,7 @@ class EzoicRewardedAd {
     if (!wasSpent) {
       unawaited(_channel.invokeMethod<void>(
         'destroyRewardedAd',
-        {'adUnitIdentifier': adUnitIdentifier},
+        {'adUnitIdentifier': _id},
       ).catchError((Object _) {}));
     }
   }
