@@ -40,14 +40,11 @@ flutter:
 # ezoic-swift-sdk-dist's Package.swift for that version:
 # tool/check_versions.sh --release compares them. Swift Package Manager builds
 # don't use this block.
-# TODO(1.28.0): still the iOS 1.27.0 pins. Once ezoic-swift-sdk 1.28.0 is on
-# ezoic-swift-sdk-dist, run tool/pin_ios_sdk.sh 1.28.0 and set both
-# Package.swift files to exact: "1.28.0".
 ezoic:
   ios_sdk:
-    version: 1.27.0
+    version: 1.28.0
     sha256:
-      EzoicAdsSDK: 7c6ff2cc59cb8243e87c3c695b8f4413507bba565715876ab7b297f904de84ba
+      EzoicAdsSDK: b7fe5cc4b1462e302cd7427adda3eaf1437a45aa8d1c29a64d403f02b006425c
     pod_dependencies:
       PrebidMobile: "3.4.1"
       Google-Mobile-Ads-SDK: "~> 13.0"

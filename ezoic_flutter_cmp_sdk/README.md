@@ -18,7 +18,7 @@ Android. Whether GDPR applies, and whether the dialog is on, come from your
 Ezoic settings for the domain you pass to `initialize`.
 
 It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.28.0 on Android and
-`EzoicCmpSDK` 1.27.0 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
+`EzoicCmpSDK` 1.28.0 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
 on iOS.
 
 > **Using Ezoic ads?** Use [`ezoic_flutter_sdk`](../) instead. It already

@@ -32,12 +32,9 @@ flutter:
 # GitHub release and checks each against its sha256. ezoic_flutter_sdk's pod
 # uses this pod's copy of the consent core. Set by tool/pin_ios_sdk.sh; Swift
 # Package Manager builds don't use it.
-# TODO(1.28.0): still the iOS 1.27.0 pins. Once ezoic-swift-sdk 1.28.0 is on
-# ezoic-swift-sdk-dist, run tool/pin_ios_sdk.sh 1.28.0 and set both
-# Package.swift files to exact: "1.28.0".
 ezoic:
   ios_sdk:
-    version: 1.27.0
+    version: 1.28.0
     sha256:
-      EzoicConsentCore: 37529a51082d20233a110cb559cdd45f33c141269361c717c9e1481927d935df
-      EzoicCmpSDK: 8440f6e0e0203d328518c84584e83841e55f39422bcf0f8cfc7acf1d59d7e655
+      EzoicConsentCore: b41fcdd926796c9130130121a8ae6ac2517d8cc63436feff1569a2857fcd534e
+      EzoicCmpSDK: d534eab64da86f8d18460abf4c05fc0822d8585fce043851d0d8b0abf90efbb8
