@@ -42,9 +42,9 @@ flutter:
 # don't use this block.
 ezoic:
   ios_sdk:
-    version: 1.28.0
+    version: 1.28.1
     sha256:
-      EzoicAdsSDK: b7fe5cc4b1462e302cd7427adda3eaf1437a45aa8d1c29a64d403f02b006425c
+      EzoicAdsSDK: 67108bacba4f528b28404da2c7be615acd5915f16ee8319d1e39b5078d9618ec
     pod_dependencies:
       PrebidMobile: "3.4.1"
       Google-Mobile-Ads-SDK: "~> 13.0"
