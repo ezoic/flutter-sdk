@@ -342,4 +342,75 @@ void main() {
       expect(shown, isTrue);
     });
   });
+
+  group('EzoicRewardedAd.show errors (typed, PlatformException-compatible)', () {
+    test('a presentation failure throws EzoicRewardedAdShowException with the '
+        'native code, after onFailedToShow', () async {
+      final order = <String>[];
+      setMainHandler((call) async {
+        if (call.method == 'showRewardedAd') {
+          // Native sends the event, then rejects (both platforms, 1.28.0).
+          await sendEvent('123', 'onFailedToShow', {'message': 'boom', 'code': 3});
+          throw PlatformException(code: 'EzoicAds', message: 'boom', details: 3);
+        }
+        return null;
+      });
+
+      final ad = await EzoicRewardedAd.load('123');
+      ad.onFailedToShow = (e) => order.add('onFailedToShow ${e.code}');
+
+      try {
+        await ad.show();
+        fail('show() should throw');
+      } on EzoicRewardedAdShowException catch (e) {
+        order.add('thrown ${e.errorCode}');
+        expect(e.code, 'EzoicAds');
+        expect(e.message, 'boom');
+        expect(e.details, 3);
+        expect(e.error.message, 'boom');
+        expect(e.error.code, 3);
+      }
+      expect(order, ['onFailedToShow 3', 'thrown 3']);
+    });
+
+    test('existing on PlatformException handlers still catch it', () async {
+      setMainHandler((call) async {
+        if (call.method == 'showRewardedAd') {
+          throw PlatformException(code: 'EzoicAds', message: 'not loaded');
+        }
+        return null;
+      });
+
+      final ad = await EzoicRewardedAd.load('123');
+      addTearDown(ad.destroy);
+      PlatformException? caught;
+      try {
+        await ad.show();
+      } on PlatformException catch (e) {
+        caught = e;
+      }
+      expect(caught, isA<EzoicRewardedAdShowException>());
+      expect(caught!.code, 'EzoicAds');
+      expect(caught.message, 'not loaded');
+      expect(caught.details, isNull);
+      expect((caught as EzoicRewardedAdShowException).errorCode, 0);
+    });
+
+    test('resolves after onDismissed has run', () async {
+      final order = <String>[];
+      setMainHandler((call) async {
+        if (call.method == 'showRewardedAd') {
+          await sendEvent('123', 'onDismissed');
+          return {'earned': false, 'type': '', 'amount': 0};
+        }
+        return null;
+      });
+
+      final ad = await EzoicRewardedAd.load('123');
+      ad.onDismissed = () => order.add('onDismissed');
+      await ad.show();
+      order.add('show resolved');
+      expect(order, ['onDismissed', 'show resolved']);
+    });
+  });
 }

@@ -2,8 +2,8 @@
 
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
-native SDKs: `EzoicAdsSDK` 1.27.0 or later 1.x on iOS and
-`com.ezoic.sdk:ezoic-ads-sdk` 1.26.0 on Android. The built-in consent
+native SDKs: `EzoicAdsSDK` 1.28.0 on iOS and
+`com.ezoic.sdk:ezoic-ads-sdk` 1.28.0 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
 on; apps that only need the CMP can use that package alone.
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.27.0
+      ref: v1.28.0
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -58,8 +58,8 @@ trunk (which stopped at 1.19.1). `pod install` downloads the native SDK
 for the pinned version and checks each file's SHA-256, so the first
 `pod install` needs network access to GitHub. It also installs the
 `PrebidMobile`, `Google-Mobile-Ads-SDK` and `AmazonPublisherServicesSDK` pods
-the native SDK links. CocoaPods builds get exactly the pinned native version;
-Swift Package Manager resolves 1.27.0 or a later 1.x release.
+the native SDK links. CocoaPods and Swift Package Manager builds both get
+exactly the pinned native version.
 
 The native SDK and Google Mobile Ads ship as static binaries, so the plugin
 must link statically; its podspec declares `static_framework = true`, so this
@@ -355,12 +355,12 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.27.0
+      ref: v1.28.0
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.27.0
+      ref: v1.28.0
       path: ezoic_flutter_cmp_sdk
 ```
 
@@ -437,8 +437,20 @@ because GDPR applies and the user has not made a consent choice yet (see
   `EzoicOutstreamAdError` (the ad views' `onError` callbacks);
 - as `code` on the `EzoicInstreamAdError` thrown by `EzoicInstreamAd.load`;
 - as `PlatformException.details` when `EzoicInterstitialAd.load` or
-  `EzoicRewardedAd.load` fails. (`EzoicInterstitialAdError` is only thrown by
-  `show()`.)
+  `EzoicRewardedAd.load` fails;
+- as `code` on the `EzoicInterstitialAdError` thrown by
+  `EzoicInterstitialAd.show()`, and as `errorCode` on the
+  `EzoicRewardedAdShowException` thrown by `EzoicRewardedAd.show()` (a
+  `PlatformException`, so `on PlatformException` still catches it).
+
+`EzoicErrorCode.loadInProgress` (3007) is what the native SDK reports when an
+ad view is asked to load while its previous load is still running; that first
+load still reports its own result. The banner, native and outstream views drop
+3007: it never reaches `onError`, and the view doesn't collapse. You only see
+it if you call the native SDK directly.
+
+`show()` on an interstitial or rewarded ad completes after the ad's
+`onDismissed` (or `onFailedToShow`) callback has run, on both platforms.
 
 ```dart
 // Ad views
@@ -451,7 +463,6 @@ onError: (error) {
 // Interstitial / rewarded loads
 try {
   final ad = await EzoicInterstitialAd.load('12345');
-  await ad.show();
 } on PlatformException catch (e) {
   if (e.details == EzoicErrorCode.consentRequired) {
     // Consent is still required.
@@ -488,7 +499,10 @@ usual; rewarded ads are never closed this way.
 `EzoicBannerView` embeds a native Ezoic banner. The widget sizes itself to the
 requested `EzoicBannerSize` (default `mediumRectangle` / 300×250). When a load
 does not fill and `collapseOnNoFill` is true (the default), the widget collapses
-to zero size (`SizedBox.shrink()`), so an empty ad box is not left on screen.
+to zero size, so an empty ad box is not left on screen. The native banner stays
+mounted while collapsed, so a later refresh that fills shows it again.
+Changing `adUnitIdentifier`, `size` or `collapseOnNoFill` replaces the banner
+with a new one.
 
 ```dart
 import 'package:ezoic_flutter_sdk/ezoic_flutter_sdk.dart';
@@ -588,29 +602,28 @@ two-line headline.
 ## Outstream Video
 
 `EzoicOutstreamAdView` loads an outstream video ad through the native SDKs and
-renders it inline through Google Ad Manager. Like the native ad view it is a
-platform view, so it fills its parent's constraints — wrap it in a `SizedBox`
-(or another constrained parent) to size it. When a load does not fill and
-`collapseOnNoFill` is true (the default), the widget collapses to
-`SizedBox.shrink()`.
+renders it inline through Google Ad Manager. It fills the available width and
+sizes its own height: `EzoicOutstreamAdView.defaultHeight` (360) until the ad
+loads, then the height the native SDK reports through `onSizeChange`. When a
+load does not fill and `collapseOnNoFill` is true (the default), the height
+drops to zero; the native view stays mounted. Don't wrap it in a fixed-height
+parent such as `SizedBox(height: …)`: the parent's height wins, so the widget
+can neither collapse nor take the creative's height.
 
 ```dart
 import 'package:ezoic_flutter_sdk/ezoic_flutter_sdk.dart';
 
-SizedBox(
-  height: 200,
-  child: EzoicOutstreamAdView(
-    adUnitIdentifier: '12345',
-    collapseOnNoFill: true,
-    onSizeChange: (width, height) =>
-        debugPrint('outstream size $width x $height'),
-    onLoad: () => debugPrint('outstream ad loaded'),
-    onError: (error) => debugPrint('outstream ad failed: ${error.message}'),
-    onImpression: () => debugPrint('outstream ad impression'),
-    onClick: () => debugPrint('outstream ad clicked'),
-    onOpen: () => debugPrint('outstream ad opened an overlay'),
-    onClose: () => debugPrint('outstream ad overlay closed'),
-  ),
+EzoicOutstreamAdView(
+  adUnitIdentifier: '12345',
+  collapseOnNoFill: true,
+  onSizeChange: (width, height) =>
+      debugPrint('outstream size $width x $height'),
+  onLoad: () => debugPrint('outstream ad loaded'),
+  onError: (error) => debugPrint('outstream ad failed: ${error.message}'),
+  onImpression: () => debugPrint('outstream ad impression'),
+  onClick: () => debugPrint('outstream ad clicked'),
+  onOpen: () => debugPrint('outstream ad opened an overlay'),
+  onClose: () => debugPrint('outstream ad overlay closed'),
 )
 ```
 
@@ -679,7 +692,7 @@ and `I.J.K` the native iOS version; neither has to equal the package version
 3. **Commit** the pins, together with the version bumps:
    - `version` in both `pubspec.yaml` files
    - the Maven coordinates in both `android/build.gradle.kts` files (`A.B.C`)
-   - `from:` in both `Package.swift` files (`I.J.K`)
+   - `exact:` in both `Package.swift` files (`I.J.K`)
    - the CHANGELOGs
 
    Before merging, `tool/check_versions.sh --release --tag vX.Y.Z` must pass.

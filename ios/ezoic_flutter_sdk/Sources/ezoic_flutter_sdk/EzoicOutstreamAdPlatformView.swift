@@ -34,6 +34,9 @@ class EzoicOutstreamAdPlatformView: NSObject, FlutterPlatformView, EzoicOutstrea
     adUnitId = Int(params?["adUnitIdentifier"] as? String ?? "") ?? 0
     collapseOnNoFill = (params?["collapseOnNoFill"] as? Bool) ?? true
     super.init()
+    // The widget shrinks to zero height on a no-fill but keeps this view
+    // mounted; clip so the ad never draws outside the widget's box.
+    container.clipsToBounds = true
     // The load is triggered by an explicit "load" call from Dart rather than
     // here, so the Dart-side handler is attached before the native SDK can
     // fail synchronously (e.g. not initialized) and drop onError.
@@ -85,6 +88,8 @@ class EzoicOutstreamAdPlatformView: NSObject, FlutterPlatformView, EzoicOutstrea
   }
 
   func outstreamView(_ outstreamView: EzoicOutstreamAdView, didFailToLoadWithError error: EzoicError) {
+    // An extra load while one runs; the running load reports its own result.
+    if error.code == ezoicLoadInProgressCode { return }
     channel.invokeMethod("onError", arguments: ["message": error.localizedDescription, "code": error.code])
   }
 

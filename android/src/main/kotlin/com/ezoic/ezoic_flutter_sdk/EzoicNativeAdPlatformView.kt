@@ -106,7 +106,8 @@ class EzoicNativeAdPlatformView(
       }
 
       override fun onNativeAdFailedToLoad(error: EzoicError) {
-        if (disposed) return
+        // Not a failure of this load (see LOAD_IN_PROGRESS_CODE).
+        if (disposed || error.code == LOAD_IN_PROGRESS_CODE) return
         channel.invokeMethod("onError", mapOf("message" to error.message, "code" to error.code))
       }
     })

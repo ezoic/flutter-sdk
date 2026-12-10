@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 import 'ezoic_ad_collapse.dart';
+import 'ezoic_ad_unit_id.dart';
 import 'ezoic_banner_size.dart';
 import 'ezoic_consent.dart';
 
@@ -40,9 +43,13 @@ Future<dynamic> Function(MethodCall call) createEzoicBannerMethodCallHandler({
       case 'onError':
         final args =
             (call.arguments as Map?)?.cast<String, dynamic>() ?? const {};
+        final code = (args['code'] as num?)?.toInt() ?? 0;
+        // Not a failure: an extra load while one runs; the running load
+        // reports its own result. The native side drops it too.
+        if (code == EzoicErrorCode.loadInProgress) break;
         onError?.call(EzoicBannerError(
           args['message'] as String? ?? 'Unknown error',
-          (args['code'] as num?)?.toInt() ?? 0,
+          code,
         ));
         break;
       case 'onImpression':
@@ -65,12 +72,52 @@ Future<dynamic> Function(MethodCall call) createEzoicBannerMethodCallHandler({
   };
 }
 
+/// Attaches the per-view method-call handler to [channel] and then triggers the
+/// native banner load.
+///
+/// The load handshake matters: the native view is created before Dart's
+/// `onPlatformViewCreated` runs, and both native SDKs can report a result (a
+/// synchronous failure, or a fast fill) before Dart attaches its handler. So
+/// the native side waits for this `load` call, which is sent only after the
+/// handler is attached. The outgoing `load` future is intentionally unawaited
+/// and its errors are swallowed so a platform-side failure never surfaces as an
+/// unhandled rejection; the failure is instead delivered through `onError`.
+///
+/// Factored out of [EzoicBannerView] so the attach-then-load seam can be
+/// exercised in unit tests without instantiating a platform view.
+@visibleForTesting
+void attachEzoicBannerChannel(
+  MethodChannel channel, {
+  VoidCallback? onLoad,
+  void Function(EzoicBannerError error)? onError,
+  VoidCallback? onImpression,
+  VoidCallback? onClick,
+  VoidCallback? onOpen,
+  VoidCallback? onClose,
+  void Function(double width, double height)? onSizeChange,
+}) {
+  channel.setMethodCallHandler(createEzoicBannerMethodCallHandler(
+    onLoad: onLoad,
+    onError: onError,
+    onImpression: onImpression,
+    onClick: onClick,
+    onOpen: onOpen,
+    onClose: onClose,
+    onSizeChange: onSizeChange,
+  ));
+  unawaited(channel.invokeMethod<void>('load').catchError((_) {}));
+}
+
 /// A native Ezoic banner ad, embedded via a platform view.
 ///
 /// Renders an `AndroidView` on Android and a `UiKitView` on iOS, forwarding
 /// the native banner lifecycle callbacks to the supplied handlers. The widget
 /// sizes itself to the requested [size]. When a load does not fill and
-/// [collapseOnNoFill] is true, the widget collapses to [SizedBox.shrink].
+/// [collapseOnNoFill] is true, the widget collapses to zero size; the native
+/// banner stays mounted, so a later refresh that fills expands it again.
+///
+/// Changing [adUnitIdentifier], [size] or [collapseOnNoFill] replaces the
+/// native banner with a new one built from the new values.
 class EzoicBannerView extends StatefulWidget {
   /// The Ezoic ad unit identifier. Crosses the bridge as a string and is
   /// coerced to a native `Int`.
@@ -143,16 +190,52 @@ class _EzoicBannerViewState extends State<EzoicBannerView> {
   static const String _viewType = 'com.ezoic/ezoic_banner_view';
 
   bool _collapsed = false;
+  MethodChannel? _channel;
+
+  /// The creation parameters as one value. A change means a different native
+  /// banner, so it keys the platform view (Flutter recreates a platform view
+  /// only on a key or view-type change, never for new creation params).
+  static String _identity(EzoicBannerView w) =>
+      '${canonicalAdUnitIdentifier(w.adUnitIdentifier)}'
+      '|${w.size.toSizeString()}|${w.collapseOnNoFill}';
 
   Map<String, dynamic> get _creationParams => {
-        'adUnitIdentifier': widget.adUnitIdentifier,
+        'adUnitIdentifier': canonicalAdUnitIdentifier(widget.adUnitIdentifier),
         'size': widget.size.toSizeString(),
         'collapseOnNoFill': widget.collapseOnNoFill,
       };
 
-  void _onPlatformViewCreated(int id) {
+  @override
+  void didUpdateWidget(EzoicBannerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_identity(oldWidget) != _identity(widget)) {
+      // The keyed platform view is replaced; the old banner's state and its
+      // channel handler go with it.
+      _detachChannel();
+      _collapsed = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _detachChannel();
+    super.dispose();
+  }
+
+  void _detachChannel() {
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+  }
+
+  void _onPlatformViewCreated(int id, String identity) {
+    // A view created for props that have since changed (or after dispose) is
+    // already on its way out; don't let it take over the handler.
+    if (!mounted || identity != _identity(widget)) return;
+    _detachChannel();
     final channel = MethodChannel('com.ezoic/ezoic_banner_view_$id');
-    channel.setMethodCallHandler(createEzoicBannerMethodCallHandler(
+    _channel = channel;
+    attachEzoicBannerChannel(
+      channel,
       onLoad: () => widget.onLoad?.call(),
       onError: (error) => widget.onError?.call(error),
       onImpression: () => widget.onImpression?.call(),
@@ -160,7 +243,7 @@ class _EzoicBannerViewState extends State<EzoicBannerView> {
       onOpen: () => widget.onOpen?.call(),
       onClose: () => widget.onClose?.call(),
       onSizeChange: _handleSizeChange,
-    ));
+    );
   }
 
   void _handleSizeChange(double width, double height) {
@@ -176,30 +259,33 @@ class _EzoicBannerViewState extends State<EzoicBannerView> {
 
   @override
   Widget build(BuildContext context) {
-    if (_collapsed) {
-      return const SizedBox.shrink();
-    }
-
+    final identity = _identity(widget);
+    final key = ValueKey<String>(identity);
     final Widget platformView;
     if (defaultTargetPlatform == TargetPlatform.android) {
       platformView = AndroidView(
+        key: key,
         viewType: _viewType,
         creationParams: _creationParams,
         creationParamsCodec: const StandardMessageCodec(),
-        onPlatformViewCreated: _onPlatformViewCreated,
+        onPlatformViewCreated: (id) => _onPlatformViewCreated(id, identity),
       );
     } else {
       platformView = UiKitView(
+        key: key,
         viewType: _viewType,
         creationParams: _creationParams,
         creationParamsCodec: const StandardMessageCodec(),
-        onPlatformViewCreated: _onPlatformViewCreated,
+        onPlatformViewCreated: (id) => _onPlatformViewCreated(id, identity),
       );
     }
 
+    // Collapsed: zero size, but the platform view stays mounted. Removing it
+    // would destroy the native banner, and with it the refresh that can fill
+    // it later.
     return SizedBox(
-      width: widget.size.width.toDouble(),
-      height: widget.size.height.toDouble(),
+      width: _collapsed ? 0 : widget.size.width.toDouble(),
+      height: _collapsed ? 0 : widget.size.height.toDouble(),
       child: platformView,
     );
   }

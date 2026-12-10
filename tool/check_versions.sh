@@ -54,9 +54,11 @@ android_native=$(sed -nE 's/.*"com\.ezoic\.sdk:ezoic-ads-sdk:([^"]+)".*/\1/p' an
   fail "android/build.gradle.kts doesn't depend on ezoic-ads-sdk:X.Y.Z (found '$android_native')"
 grep -q "\"com.ezoic.sdk:ezoic-cmp-sdk:$android_native\"" ezoic_flutter_cmp_sdk/android/build.gradle.kts ||
   fail "ezoic_flutter_cmp_sdk/android/build.gradle.kts doesn't depend on ezoic-cmp-sdk:$android_native"
+# Swift Package Manager must resolve exactly the pinned release (a `from:`
+# range would float to a newer native SDK than CocoaPods and Android get).
 for manifest in ios/ezoic_flutter_sdk/Package.swift ezoic_flutter_cmp_sdk/ios/ezoic_flutter_cmp_sdk/Package.swift; do
-  grep -q "ezoic-swift-sdk-dist.git\", from: \"$native\"" "$manifest" ||
-    fail "$manifest doesn't resolve ezoic-swift-sdk-dist from $native"
+  grep -q "ezoic-swift-sdk-dist.git\", exact: \"$native\"" "$manifest" ||
+    fail "$manifest doesn't pin ezoic-swift-sdk-dist to exact: \"$native\""
 done
 
 # Every vendored asset has a SHA-256 pin (the podspecs refuse to install
