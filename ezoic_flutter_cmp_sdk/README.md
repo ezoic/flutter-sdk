@@ -17,8 +17,8 @@ these keys from `UserDefaults` on iOS and the default `SharedPreferences` on
 Android. Whether GDPR applies, and whether the dialog is on, come from your
 Ezoic settings for the domain you pass to `initialize`.
 
-It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.28.1 on Android and
-`EzoicCmpSDK` 1.28.1 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
+It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.29.0 on Android and
+`EzoicCmpSDK` 1.29.0 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
 on iOS.
 
 > **Using Ezoic ads?** Use [`ezoic_flutter_sdk`](../) instead. It already
@@ -45,7 +45,7 @@ dependencies:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.1
+      ref: v1.29.0
       path: ezoic_flutter_cmp_sdk
 ```
 
@@ -60,6 +60,11 @@ and checks their SHA-256, so the first `pod install` needs network access to
 GitHub.
 
 **Android.** The native CMP is resolved from Maven Central; nothing else to add.
+
+This package doesn't bring Meta Audience Network (or any ads SDK) into your
+app. From 1.29.0 `ezoic_flutter_sdk` includes Meta; apps aimed primarily at
+children under 13 that use it must leave Meta out (see its
+[Meta Audience Network](../README.md#meta-audience-network) section).
 
 ## Usage
 

@@ -13,6 +13,22 @@ pod_dependencies = pubspec.dig('ezoic', 'ios_sdk', 'pod_dependencies') || {}
 if pod_dependencies.empty?
   raise Pod::Informative, 'ezoic_flutter_sdk: pubspec.yaml has no ezoic.ios_sdk.pod_dependencies'
 end
+meta_pod_dependencies = pubspec.dig('ezoic', 'ios_sdk', 'meta_pod_dependencies') || {}
+if meta_pod_dependencies.empty?
+  raise Pod::Informative, 'ezoic_flutter_sdk: pubspec.yaml has no ezoic.ios_sdk.meta_pod_dependencies'
+end
+# Meta Audience Network is on unless the app's Podfile (or the environment of
+# `pod install`) sets EZOIC_INCLUDE_META to false. Apps aimed primarily at
+# children under 13 must turn it off (Meta's COPPA policy). An unrecognised
+# value stops `pod install` rather than guessing.
+include_meta =
+  case ENV.fetch('EZOIC_INCLUDE_META', '').strip.downcase
+  when '', 'true', 'yes', '1' then true
+  when 'false', 'no', '0' then false
+  else
+    raise Pod::Informative,
+          "ezoic_flutter_sdk: EZOIC_INCLUDE_META is #{ENV['EZOIC_INCLUDE_META'].inspect}; use 'true' or 'false'"
+  end
 
 Pod::Spec.new do |s|
   s.name             = 'ezoic_flutter_sdk'
@@ -51,6 +67,21 @@ ezoic-swift-sdk-dist GitHub release; the CocoaPods trunk pod is not used.
   s.static_framework = true
 
   # Flutter.framework does not contain a i386 slice.
-  s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
+  xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
+
+  # Meta Audience Network, from pubspec.yaml ezoic.ios_sdk.meta_pod_dependencies
+  # (GoogleMobileAdsMediationFacebook: Google's Meta adapter, module
+  # MetaAdapter, which brings FBAudienceNetwork). The `-cocoapods` ads binary
+  # doesn't link the adapter, and Google Mobile Ads creates it by class name
+  # only, so EzoicMetaAdapterLink.swift references the class under
+  # EZOIC_INCLUDE_META, and the plugin's register(with:) uses that reference,
+  # which makes the static link include the adapter with or without -ObjC.
+  # With Meta off there is no pod, no condition and no reference: no Meta
+  # code in the app.
+  if include_meta
+    meta_pod_dependencies.each { |name, requirement| s.dependency name, requirement.to_s }
+    xcconfig['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) EZOIC_INCLUDE_META'
+  end
+  s.pod_target_xcconfig = xcconfig
   s.swift_version = '5.9'
 end

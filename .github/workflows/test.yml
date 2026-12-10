@@ -29,17 +29,20 @@ jobs:
   # and runs both plugins' Kotlin unit tests. "ads, without CMP" is an ads app
   # with the README's Gradle exclude: it checks that the native CMP is not in
   # the APK, that the core is, and that an R8 release build still works (the
-  # default ads case builds one too).
+  # default ads case builds one too). "ads, without Meta" is the same for the
+  # README's exclude of Google's Meta adapter: no Meta classes in the APK.
   android:
-    name: android (${{ matrix.case }}${{ matrix.without-cmp && ', without CMP' || '' }})
+    name: android (${{ matrix.case }}${{ matrix.without-cmp && ', without CMP' || '' }}${{ matrix.without-meta && ', without Meta' || '' }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         case: [ads, cmp, both]
         without-cmp: [false]
+        without-meta: [false]
         include:
           - { case: ads, without-cmp: true }
+          - { case: ads, without-meta: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,7 +55,8 @@ jobs:
       - name: Create app
         run: |
           tool/create_test_app.sh ${{ matrix.case }} "$RUNNER_TEMP/app" \
-            ${{ matrix.without-cmp && '--without-cmp' || '' }}
+            ${{ matrix.without-cmp && '--without-cmp' || '' }} \
+            ${{ matrix.without-meta && '--without-meta' || '' }}
       - name: Build APK
         working-directory: ${{ runner.temp }}/app
         run: flutter build apk --debug
@@ -77,6 +81,14 @@ jobs:
           if [ "${{ matrix.case }}" = cmp ]; then
             if grep -q 'com.ezoic.sdk:ezoic-ads-sdk' deps.txt; then exit 1; fi
           fi
+          # Meta Audience Network comes with ezoic-ads-sdk (Google's adapter).
+          grep -E 'com\.google\.ads\.mediation:facebook|com\.facebook\.android:audience-network-sdk' deps.txt | sed 's/^[-+|\\ ]*//' | sort -u || true
+          if [ "${{ matrix.case }}" = cmp ] || [ "${{ matrix.without-meta }}" = true ]; then
+            if grep -qE 'com\.google\.ads\.mediation:facebook|com\.facebook\.android:audience-network-sdk' deps.txt; then exit 1; fi
+          else
+            grep -q 'com.google.ads.mediation:facebook' deps.txt
+            grep -q 'com.facebook.android:audience-network-sdk' deps.txt
+          fi
       # The debug APK isn't shrunk, so a missing class was never there.
       - name: Check the built-in CMP in the APK
         working-directory: ${{ runner.temp }}/app
@@ -92,13 +104,22 @@ jobs:
           else
             grep -q "'Lcom/ezoic/ads/sdk/privacy/cmp/EzoicCmp;'" classes.txt
           fi
+          if [ "${{ matrix.case }}" = cmp ] || [ "${{ matrix.without-meta }}" = true ]; then
+            if grep -qE "'Lcom/(google/ads/mediation/facebook/FacebookMediationAdapter|facebook/ads/AudienceNetworkAds);'" classes.txt; then exit 1; fi
+          else
+            grep -q "'Lcom/google/ads/mediation/facebook/FacebookMediationAdapter;'" classes.txt
+            grep -q "'Lcom/facebook/ads/AudienceNetworkAds;'" classes.txt
+          fi
       - name: R8 release build
         if: matrix.case == 'ads'
         working-directory: ${{ runner.temp }}/app
         run: flutter build apk --release
 
+  # "without Meta" is a CocoaPods ads app whose Podfile turns Meta Audience
+  # Network off (README): no Meta pod and no Meta classes in the app. Swift
+  # Package Manager apps always get Meta from the EzoicAdsSDK product.
   ios:
-    name: ios (${{ matrix.case }}, Flutter ${{ matrix.flutter }}, ${{ matrix.package-manager }})
+    name: ios (${{ matrix.case }}, Flutter ${{ matrix.flutter }}, ${{ matrix.package-manager }}${{ matrix.without-meta && ', without Meta' || '' }})
     runs-on: macos-26
     strategy:
       fail-fast: false
@@ -106,9 +127,11 @@ jobs:
         case: [ads, cmp, both]
         flutter: [stable]
         package-manager: [spm, cocoapods]
+        without-meta: [false]
         include:
           - { case: ads, flutter: 3.41.0, package-manager: spm }
           - { case: ads, flutter: 3.41.0, package-manager: cocoapods }
+          - { case: ads, flutter: stable, package-manager: cocoapods, without-meta: true }
     steps:
       - uses: actions/checkout@v4
       - run: sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
@@ -118,7 +141,9 @@ jobs:
           flutter-version: ${{ matrix.flutter != 'stable' && matrix.flutter || '' }}
       - run: flutter --version
       - name: Create app
-        run: tool/create_test_app.sh ${{ matrix.case }} "$RUNNER_TEMP/app" --${{ matrix.package-manager }}
+        run: |
+          tool/create_test_app.sh ${{ matrix.case }} "$RUNNER_TEMP/app" --${{ matrix.package-manager }} \
+            ${{ matrix.without-meta && '--without-meta' || '' }}
       - name: Build for simulator
         working-directory: ${{ runner.temp }}/app
         run: flutter build ios --simulator --debug --no-codesign
@@ -144,6 +169,13 @@ jobs:
             # One copy of the CMP and consent-core frameworks, from ezoic_flutter_cmp_sdk.
             test "$(grep -o '"EzoicCmpSDKBinary"' 'Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig' | wc -l)" -eq 1
             test "$(grep -o '"EzoicConsentCoreBinary"' 'Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig' | wc -l)" -eq 1
+            # Meta Audience Network: Google's adapter pod while Meta is on.
+            if [ "${{ matrix.case }}" = cmp ] || [ "${{ matrix.without-meta }}" = true ]; then
+              if grep -qE '^  - (GoogleMobileAdsMediationFacebook|FBAudienceNetwork) \(' Podfile.lock; then exit 1; fi
+            else
+              grep -E '^  - (GoogleMobileAdsMediationFacebook|FBAudienceNetwork) \(' Podfile.lock
+              grep -qE '^  - GoogleMobileAdsMediationFacebook \(' Podfile.lock
+            fi
           fi
       # The ads binary finds the CMP at runtime by class name, so a static link
       # without a reference to the provider leaves the CMP out silently
@@ -160,3 +192,24 @@ jobs:
             fi
           done
           $found
+      # Google Mobile Ads creates the Meta adapter by class name, so it must be
+      # linked: the EzoicAdsSDK product does it with Swift Package Manager, the
+      # plugin's EzoicMetaAdapterLink.swift with CocoaPods. With Meta off (and
+      # in a CMP-only app) neither the adapter nor Meta's SDK is in the app.
+      - name: Check Meta Audience Network linking
+        working-directory: ${{ runner.temp }}/app/build/ios/iphonesimulator/Runner.app
+        run: |
+          expect=true
+          if [ "${{ matrix.case }}" = cmp ] || [ "${{ matrix.without-meta }}" = true ]; then expect=false; fi
+          for class in GADMediationAdapterFacebook FBAdView; do
+            found=false
+            for binary in Runner *.dylib Frameworks/*.framework/*; do
+              [ -f "$binary" ] || continue
+              if nm -U "$binary" 2>/dev/null | awk -v sym="_OBJC_CLASS_\$_$class" '$NF == sym { f = 1 } END { exit !f }'; then
+                echo "$class is linked into $binary"
+                found=true
+              fi
+            done
+            echo "$class linked: $found (expected $expect)"
+            [ "$found" = "$expect" ]
+          done
