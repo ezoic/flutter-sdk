@@ -83,6 +83,12 @@ public class EzoicFlutterSdkPlugin: NSObject, FlutterPlugin {
   }
 
   public static func register(with registrar: FlutterPluginRegistrar) {
+    #if EZOIC_INCLUDE_META
+    // A static link only loads EzoicMetaAdapterLink.swift's object file, and
+    // with it Google's Meta adapter, if something it keeps uses a symbol from
+    // it; this does (see that file).
+    _ = _ezoicMetaAdapterClass
+    #endif
     let channel = FlutterMethodChannel(
       name: "com.ezoic/ezoic_flutter_sdk", binaryMessenger: registrar.messenger())
     let instance = EzoicFlutterSdkPlugin()

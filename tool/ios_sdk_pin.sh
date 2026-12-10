@@ -55,14 +55,14 @@ sha_set() {
   mv "$tmp" "$1"
 }
 
-# pod_get <pubspec> <pod>: the requirement in ezoic.ios_sdk.pod_dependencies,
-# without quotes.
+# pod_get <pubspec> <pod> [<key>]: the requirement in ezoic.ios_sdk.<key>
+# (default pod_dependencies), without quotes.
 pod_get() {
-  awk -v pod="$2" '
+  awk -v pod="$2" -v key="${3:-pod_dependencies}" '
     /^[^ #]/ { in_ezoic = ($0 ~ /^ezoic:/); in_sdk = 0; in_pods = 0 }
     in_ezoic && /^  ios_sdk:/ { in_sdk = 1; next }
     in_sdk && /^  [^ ]/ { in_sdk = 0 }
-    in_sdk && /^    pod_dependencies:/ { in_pods = 1; next }
+    in_sdk && $0 == "    " key ":" { in_pods = 1; next }
     in_pods && /^    [^ ]/ { in_pods = 0 }
     in_pods && $1 == pod ":" {
       sub(/^[^:]*:[ ]*/, ""); gsub(/"/, ""); print; exit
@@ -73,6 +73,10 @@ pod_get() {
 # The pods the vendored ads binary links (the podspec declares them from
 # pubspec.yaml), each checked against ezoic-swift-sdk-dist's Package.swift.
 IOS_SDK_PODS=(PrebidMobile Google-Mobile-Ads-SDK AmazonPublisherServicesSDK)
+# Meta Audience Network's pods, in ezoic.ios_sdk.meta_pod_dependencies: the
+# podspec declares them only while Meta is on, so they must not be in
+# pod_dependencies.
+IOS_SDK_META_PODS=(GoogleMobileAdsMediationFacebook)
 
 # The packages and the release assets each one vendors (one entry per asset).
 # The CMP package vendors the consent core that both binaries import.

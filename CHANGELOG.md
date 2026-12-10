@@ -1,3 +1,13 @@
+## 1.29.0
+
+* Uses native SDK 1.29.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.29.0`) and iOS (`EzoicAdsSDK` 1.29.0). No Dart API changes.
+* Meta Audience Network bids in Ezoic's Google Ad Manager auctions (GAM SDK Bidding) through Google's Meta mediation adapter. It is on by default, needs nothing in the app, and does nothing until Ezoic's Google Ad Manager has Meta mappings for your app. See [Meta Audience Network](README.md#meta-audience-network).
+  * Android: `ezoic-ads-sdk` 1.29.0 brings `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), about 2.4 MB in a minified release APK. To leave it out, exclude `com.google.ads.mediation:facebook` in `configurations.all` in your app's `android/app/build.gradle(.kts)`.
+  * iOS, Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist 1.29.0 includes Meta (adapter 6.21.1.0, `FBAudienceNetwork` 6.21.1) and links it. There is no way to leave it out with Swift Package Manager; use CocoaPods for that.
+  * iOS, CocoaPods: the plugin's pod now depends on `GoogleMobileAdsMediationFacebook` 6.21.1.0 (which brings `FBAudienceNetwork` 6.21.1) and links the adapter itself (`EzoicMetaAdapterLink.swift`, compiled under `EZOIC_INCLUDE_META`), about 7 MB more in a release `Runner.app` (mostly the embedded `FBAudienceNetwork.framework`; about 2.2 MB zipped). `ENV['EZOIC_INCLUDE_META'] = 'false'` at the top of your app's `ios/Podfile` leaves Meta out: no pod, no compilation condition, no adapter reference. The pin is `ezoic.ios_sdk.meta_pod_dependencies` in `pubspec.yaml`, kept apart from `pod_dependencies`, which the podspec always applies; `tool/check_versions.sh --release` checks it against the dist `Package.swift` (tag 6.21.100 is adapter 6.21.1.0).
+  * Apps aimed primarily at children under 13 must leave Meta out (Meta's COPPA policy): the Gradle exclude on Android, and CocoaPods with Meta off on iOS.
+  * iOS: add Meta's SKAdNetwork IDs, `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork`, to `SKAdNetworkItems` (both are in [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml)).
+
 ## 1.28.1
 
 * Uses native SDK 1.28.1 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.28.1`) and iOS (`EzoicAdsSDK` 1.28.1). The native SDK identifies itself with its own User-Agent, `EzoicAppSDK/<version> (Android|iOS <os>)`, on the requests it sends to Ezoic (before: `okhttp/4.12.0` on Android, the CFNetwork default on iOS). No Dart API changes.

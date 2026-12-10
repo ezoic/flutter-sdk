@@ -2,8 +2,8 @@
 
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
-native SDKs: `EzoicAdsSDK` 1.28.1 on iOS and
-`com.ezoic.sdk:ezoic-ads-sdk` 1.28.1 on Android. The built-in consent
+native SDKs: `EzoicAdsSDK` 1.29.0 on iOS and
+`com.ezoic.sdk:ezoic-ads-sdk` 1.29.0 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
 on; apps that only need the CMP can use that package alone.
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.1
+      ref: v1.29.0
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -58,8 +58,11 @@ trunk (which stopped at 1.19.1). `pod install` downloads the native SDK
 for the pinned version and checks each file's SHA-256, so the first
 `pod install` needs network access to GitHub. It also installs the
 `PrebidMobile`, `Google-Mobile-Ads-SDK` and `AmazonPublisherServicesSDK` pods
-the native SDK links. CocoaPods and Swift Package Manager builds both get
-exactly the pinned native version.
+the native SDK links, and Google's Meta Audience Network adapter,
+`GoogleMobileAdsMediationFacebook` (see
+[Meta Audience Network](#meta-audience-network), which also covers leaving it
+out). CocoaPods and Swift Package Manager builds both get exactly the pinned
+native version.
 
 The native SDK and Google Mobile Ads ship as static binaries, so the plugin
 must link statically; its podspec declares `static_framework = true`, so this
@@ -71,10 +74,13 @@ and the SKAdNetwork IDs to `ios/Runner/Info.plist`; see
 `SKAdNetworkItems` needs every ID in Ezoic's combined list,
 [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml),
 not just Google's: Apple reads these only from the app's `Info.plist`, and
-buyers whose ID is missing (Amazon, InMobi, Magnite, PubMatic and other
-non-Google buyers) can't use SKAdNetwork attribution.
+buyers whose ID is missing (Amazon, InMobi, Meta, Magnite, PubMatic and other
+non-Google buyers) can't use SKAdNetwork attribution. From 1.29.0 that includes
+Meta's `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork`.
 
-**Android.** The native SDK is resolved from Maven Central; nothing else to add.
+**Android.** The native SDK is resolved from Maven Central, with Google's Meta
+Audience Network adapter ([Meta Audience Network](#meta-audience-network));
+nothing else to add.
 The plugin compiles against Google Mobile Ads 25.5.0, whose Kotlin metadata
 needs Kotlin 2.2 or newer; new Flutter apps already meet this. If your
 `android/settings.gradle.kts` pins `org.jetbrains.kotlin.android` to 2.1.x,
@@ -355,14 +361,132 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.1
+      ref: v1.29.0
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.1
+      ref: v1.29.0
       path: ezoic_flutter_cmp_sdk
 ```
+
+## Meta Audience Network
+
+From 1.29.0 the native SDKs include Google's Meta Audience Network mediation
+adapter, so Meta bids for banner, interstitial, rewarded and native inventory
+in Ezoic's Google Ad Manager auctions (GAM SDK Bidding). Those impressions
+report as Google Ad Manager. Meta is on by default and there is nothing to
+configure, initialize or call from Dart: Ezoic maps Meta's placements in Google
+Ad Manager, and Meta does nothing until those mappings exist. With Meta in the
+app the native SDK sends `meta1` in its `X-Ezoic-SDK-Caps` header.
+
+| | Android | iOS |
+|---|---|---|
+| Comes from | `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk` 1.29.0 | Google's adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1. Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist. CocoaPods: this plugin's podspec adds the `GoogleMobileAdsMediationFacebook` pod (exactly 6.21.1.0) and links the adapter |
+| App size | About 2.4 MB more in a minified release APK | With CocoaPods, about 7 MB more in a release `Runner.app` (about 2.2 MB zipped): Meta's SDK is embedded as `FBAudienceNetwork.framework` (6.9 MB, arm64), and the adapter adds about 70 KB to `Runner`. Swift Package Manager links both statically into `Runner` instead |
+| Leave it out | [Gradle exclude](#leaving-meta-out) | CocoaPods: [one line in the Podfile](#leaving-meta-out). Swift Package Manager: not possible, use CocoaPods |
+
+What else it means for your app:
+
+- **SKAdNetwork (iOS):** Meta's two SKAdNetwork IDs,
+  `v9wttpbfk9.skadnetwork` and `n38lu8286q.skadnetwork`, must be in
+  `SKAdNetworkItems` in `ios/Runner/Info.plist`. Both are in
+  [docs.ezoic.com/skadnetworkids.xml](https://docs.ezoic.com/skadnetworkids.xml);
+  add every ID in that list (see [Installation](#installation)). With
+  `debugEnabled`, `initialize` warns when either is missing.
+- **Children under 13:** Meta does not allow its SDK in apps whose primary
+  audience is children under 13, or ad requests for users an age gate
+  identifies as under 13
+  ([Meta's COPPA guidance](https://developers.facebook.com/docs/audience-network/optimization/best-practices/coppa)).
+  **Such apps must leave Meta out** on both platforms
+  ([below](#leaving-meta-out)). `subjectToCOPPA: true` (or
+  `EzoicAds.setSubjectToCOPPA(true)`) is not enough on its own: it sets Meta's
+  mixed-audience flag, so Meta serves no ads to users in the United States, but
+  Meta's SDK is still in the app.
+- **GDPR:** Meta is not on the IAB Global Vendor List. Google's Additional
+  Consent provider 89 covers it, and Google Mobile Ads reads it from
+  `IABTCF_AddtlConsent`, which the built-in CMP writes only for the AC
+  providers configured for your domain. Provider 89 must be in that list for
+  consented EEA traffic to reach Meta. With your own CMP, make sure it writes
+  that key and lists provider 89.
+- **US state privacy:** while a US opt-out is stored (GPP or US Privacy), the
+  native SDK turns on Meta's Limited Data Use before each ad request, and turns
+  it off again when the opt-out is gone.
+- **Android manifest:** the merged manifest gains Meta's
+  `com.facebook.ads.AudienceNetworkActivity`, its
+  `com.facebook.ads.AudienceNetworkContentProvider` and a `<queries>` entry for
+  `com.facebook.katana`. R8 release builds need no extra rules.
+- **iOS privacy manifest:** `FBAudienceNetwork.framework` ships its own
+  `PrivacyInfo.xcprivacy`. Include Meta in your App Store privacy answers.
+- **App Tracking Transparency (iOS):** on iOS 15 and 16 Meta needs the ATT
+  status passed to it, which the native SDK does. Don't call
+  `FBAdSettings.setAdvertiserTrackingEnabled` yourself.
+- **If your app sets Meta's flags itself** (mixed audience, Limited Data Use):
+  Meta keeps one value for each, so when the SDK clears its own setting (COPPA
+  turned off, the US opt-out withdrawn) it clears yours too. Set them again
+  after that.
+
+### Leaving Meta out
+
+Apps whose primary audience is children under 13 must do this on every
+platform they ship. Without Meta the app still builds and minifies, ads still
+serve, and no Meta code is in the app.
+
+**Android.** Exclude Google's Meta adapter in your app's
+`android/app/build.gradle.kts`. `ezoic-ads-sdk` comes in through the plugin,
+not a dependency your app declares, so exclude it for every configuration:
+
+```kotlin
+configurations.all {
+    exclude(group = "com.google.ads.mediation", module = "facebook")
+}
+```
+
+or, in `android/app/build.gradle`:
+
+```groovy
+configurations.all {
+    exclude group: 'com.google.ads.mediation', module: 'facebook'
+}
+```
+
+This also drops the Meta Audience Network SDK
+(`com.facebook.android:audience-network-sdk`), which only the adapter brings
+in. Check with
+`./gradlew :app:dependencies --configuration releaseRuntimeClasspath` in
+`android/`: neither should be listed.
+
+**iOS, CocoaPods.** Add this line at the top of your app's `ios/Podfile`,
+before anything else:
+
+```ruby
+ENV['EZOIC_INCLUDE_META'] = 'false'
+```
+
+Then run `pod install` in `ios/` (`flutter run` and `flutter build ios` run it
+again when the Podfile changes). The plugin then adds no
+`GoogleMobileAdsMediationFacebook` pod and links no adapter: `Podfile.lock`
+lists neither it nor `FBAudienceNetwork`. `EZOIC_INCLUDE_META` takes `true`
+(the default, also when unset) or `false`; any other value stops `pod install`
+with an error rather than guess. Setting it in the environment of `pod install`
+works too, but Flutter only reruns `pod install` when the Podfile (or the
+plugins) change, so keep it in the Podfile.
+
+**iOS, Swift Package Manager.** This plugin's `Package.swift` depends on the
+`EzoicAdsSDK` product of ezoic-swift-sdk-dist, which includes Meta, and a
+Flutter app can't choose a plugin's Swift package products. Apps that must
+leave Meta out on iOS build with CocoaPods instead, with Meta off as above:
+turn Swift Package Manager off for the app with
+
+```yaml
+flutter:
+  config:
+    enable-swift-package-manager: false
+```
+
+in its `pubspec.yaml` (or `flutter config --no-enable-swift-package-manager`
+on every machine that builds it), and set `platform :ios, '15.0'` in
+`ios/Podfile` (see [Installation](#installation)).
 
 ## App content for bidders
 
@@ -688,7 +812,10 @@ and `I.J.K` the native iOS version; neither has to equal the package version
    that vendors it (`ezoic.ios_sdk.sha256.<product>`: `EzoicAdsSDK` in this
    package, `EzoicConsentCore` and `EzoicCmpSDK` in `ezoic_flutter_cmp_sdk`). If the native release changed its Prebid, Google Mobile Ads or Amazon
    versions, update `ezoic.ios_sdk.pod_dependencies` in `pubspec.yaml` to match
-   its `Package.swift`.
+   its `Package.swift`. Google's Meta adapter is in
+   `ezoic.ios_sdk.meta_pod_dependencies` (`GoogleMobileAdsMediationFacebook`;
+   the dist `Package.swift` pins its Swift package tag, `A.B.(C*100+D)` for
+   adapter `A.B.C.D`, so 6.21.100 is 6.21.1.0).
 3. **Commit** the pins, together with the version bumps:
    - `version` in both `pubspec.yaml` files
    - the Maven coordinates in both `android/build.gradle.kts` files (`A.B.C`)

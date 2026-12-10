@@ -1,6 +1,6 @@
 name: ezoic_flutter_sdk
 description: Ezoic Ads SDK for Flutter (Prebid + Google Ad Manager banner, native, interstitial and rewarded ads).
-version: 1.28.1
+version: 1.29.0
 homepage: https://github.com/ezoic/flutter-sdk
 publish_to: none
 
@@ -38,14 +38,22 @@ flutter:
 # and sha256 are set by tool/pin_ios_sdk.sh. pod_dependencies are the pods the
 # binary links, which the podspec declares. They must match
 # ezoic-swift-sdk-dist's Package.swift for that version:
-# tool/check_versions.sh --release compares them. Swift Package Manager builds
-# don't use this block.
+# tool/check_versions.sh --release compares them. meta_pod_dependencies are the
+# pods of Meta Audience Network (Google's Meta mediation adapter, which brings
+# FBAudienceNetwork). They are kept apart because the podspec adds them only
+# while Meta is on (the default; ENV['EZOIC_INCLUDE_META'] = 'false' in the
+# app's Podfile leaves Meta out, see the README), and
+# tool/check_versions.sh --release compares them with the
+# googleads-mobile-ios-mediation-meta pin in that Package.swift. Swift Package
+# Manager builds don't use this block.
 ezoic:
   ios_sdk:
-    version: 1.28.1
+    version: 1.29.0
     sha256:
-      EzoicAdsSDK: 67108bacba4f528b28404da2c7be615acd5915f16ee8319d1e39b5078d9618ec
+      EzoicAdsSDK: 3710e40259e340031e161d22d4139d8388e517a0318cef5bc955c1697d83b494
     pod_dependencies:
       PrebidMobile: "3.4.1"
       Google-Mobile-Ads-SDK: "~> 13.0"
       AmazonPublisherServicesSDK: "5.6.6"
+    meta_pod_dependencies:
+      GoogleMobileAdsMediationFacebook: "6.21.1.0"
