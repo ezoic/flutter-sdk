@@ -2,8 +2,8 @@
 
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
-native SDKs: `EzoicAdsSDK` 1.28.0 on iOS and
-`com.ezoic.sdk:ezoic-ads-sdk` 1.28.0 on Android. The built-in consent
+native SDKs: `EzoicAdsSDK` 1.28.1 on iOS and
+`com.ezoic.sdk:ezoic-ads-sdk` 1.28.1 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
 on; apps that only need the CMP can use that package alone.
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.0
+      ref: v1.28.1
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -355,12 +355,12 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.0
+      ref: v1.28.1
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.28.0
+      ref: v1.28.1
       path: ezoic_flutter_cmp_sdk
 ```
 
