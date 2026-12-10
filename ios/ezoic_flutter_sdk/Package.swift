@@ -17,7 +17,7 @@ let package = Package(
         // the Android Maven pin, so Swift Package Manager can't resolve a newer
         // native release than the one this plugin was built and tested with.
         // tool/check_versions.sh enforces `exact:` and the matching version.
-        .package(url: "https://github.com/ezoic/ezoic-swift-sdk-dist.git", exact: "1.28.0")
+        .package(url: "https://github.com/ezoic/ezoic-swift-sdk-dist.git", exact: "1.28.1")
     ],
     targets: [
         .target(

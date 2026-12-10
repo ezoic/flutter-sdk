@@ -1,3 +1,7 @@
+## 1.28.1
+
+* Uses native SDK 1.28.1 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.28.1`) and iOS (`EzoicCmpSDK` 1.28.1). The native CMP identifies itself with its own User-Agent, `EzoicAppSDK/<version> (Android|iOS <os>)`, on the requests it sends to Ezoic. No CMP API changes: released together with `ezoic_flutter_sdk` 1.28.1.
+
 ## 1.28.0
 
 * Uses native SDK 1.28.0 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.28.0`) and iOS (`EzoicCmpSDK` 1.28.0). Swift Package Manager now gets exactly the pinned iOS version (`exact:` instead of `from:` in `Package.swift`). No CMP API changes: released together with `ezoic_flutter_sdk` 1.28.0.

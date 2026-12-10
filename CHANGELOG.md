@@ -1,3 +1,7 @@
+## 1.28.1
+
+* Uses native SDK 1.28.1 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.28.1`) and iOS (`EzoicAdsSDK` 1.28.1). The native SDK identifies itself with its own User-Agent, `EzoicAppSDK/<version> (Android|iOS <os>)`, on the requests it sends to Ezoic (before: `okhttp/4.12.0` on Android, the CFNetwork default on iOS). No Dart API changes.
+
 ## 1.28.0
 
 * Uses native SDK 1.28.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.28.0`) and iOS (`EzoicAdsSDK` 1.28.0). Swift Package Manager now gets exactly the pinned iOS version, like CocoaPods (`exact:` instead of `from:` in both `Package.swift` files; `tool/check_versions.sh` enforces it). Before, SwiftPM could resolve a newer native SDK than the one this release was built and tested with.
