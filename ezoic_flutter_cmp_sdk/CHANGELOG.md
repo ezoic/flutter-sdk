@@ -1,3 +1,7 @@
+## 1.32.0
+
+* Uses native SDK 1.32.0 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) and iOS (`EzoicCmpSDK` 1.32.0). No CMP API changes: released together with `ezoic_flutter_sdk` 1.32.0.
+
 ## 1.29.0
 
 * Uses native SDK 1.29.0 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.29.0`) and iOS (`EzoicCmpSDK` 1.29.0). No CMP API changes: released together with `ezoic_flutter_sdk` 1.29.0, which adds Meta Audience Network. This package doesn't include Meta.

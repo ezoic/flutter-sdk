@@ -1,3 +1,10 @@
+## 1.32.0
+
+* Uses native SDK 1.32.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.32.0`) and iOS (`EzoicAdsSDK` 1.32.0). No Dart API changes. This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 and 1.31.x as well.
+* A banner whose request gets no ad asks again instead of staying empty: up to 3 more times, after 1×, 2× and 4× the refresh interval, and only while the banner is on screen.
+* Google Ad Manager requests carry a publisher-provided ID (PPID) and a content URL (your site, `https://<domain>/`). The PPID is a hash of the SDK's per-install id and the domain id; the advertising id is never used. It is withheld under COPPA, for a known child, after a US opt-out, for non-personalized ads, and whenever the region or the consent data can't be read.
+* Price-floor steps always end with the zero-floor step, so a request is no longer dropped before its last try.
+
 ## 1.29.0
 
 * Uses native SDK 1.29.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.29.0`) and iOS (`EzoicAdsSDK` 1.29.0). No Dart API changes.
