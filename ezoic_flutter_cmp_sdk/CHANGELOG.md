@@ -1,6 +1,6 @@
-## 1.32.0
+## 1.33.1
 
-* Uses native SDK 1.32.0 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.32.0`) and iOS (`EzoicCmpSDK` 1.32.0). No CMP API changes: released together with `ezoic_flutter_sdk` 1.32.0.
+* Uses native SDK 1.33.1 on Android (`com.ezoic.sdk:ezoic-cmp-sdk:1.33.1`) and iOS (`EzoicCmpSDK` 1.33.1). No CMP API changes: released together with `ezoic_flutter_sdk` 1.33.1.
 
 ## 1.29.0
 
