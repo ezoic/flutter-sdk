@@ -72,7 +72,7 @@ pod_get() {
 
 # The pods the vendored ads binary links (the podspec declares them from
 # pubspec.yaml), each checked against ezoic-swift-sdk-dist's Package.swift.
-IOS_SDK_PODS=(PrebidMobile Google-Mobile-Ads-SDK AmazonPublisherServicesSDK)
+IOS_SDK_PODS=(PrebidMobile Google-Mobile-Ads-SDK AmazonPublisherServicesSDK GoogleMobileAdsMediationInMobi)
 # Meta Audience Network's pods, in ezoic.ios_sdk.meta_pod_dependencies: the
 # podspec declares them only while Meta is on, so they must not be in
 # pod_dependencies.

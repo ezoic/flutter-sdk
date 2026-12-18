@@ -102,6 +102,14 @@ class EzoicAds {
     });
   }
 
+  /// Sets the content URL sent with Google Ad Manager requests on both platforms.
+  ///
+  /// Use an absolute HTTP(S) URL of at most 512 characters. Null or blank
+  /// restores the publisher's site URL. Safe to call before [initialize].
+  static Future<void> setContentUrl(String? url) async {
+    await _channel.invokeMethod<void>('setContentUrl', {'url': url});
+  }
+
   /// Tracks a pageview. Resolves to whether the native SDK accepted it.
   ///
   /// Pass a [screen] label (e.g. the route name) when the user lands on a

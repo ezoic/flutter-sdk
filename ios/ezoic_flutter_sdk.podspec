@@ -43,7 +43,8 @@ ezoic-swift-sdk-dist GitHub release; the CocoaPods trunk pod is not used.
   s.license          = { :type => 'Proprietary', :file => '../LICENSE' }
   s.author           = { 'Ezoic Inc' => 'support@ezoic.com' }
   s.source           = { :path => '.' }
-  s.source_files = 'ezoic_flutter_sdk/Sources/ezoic_flutter_sdk/**/*.swift'
+  s.source_files = 'ezoic_flutter_sdk/Sources/ezoic_flutter_sdk/**/*.swift', 'InMobiAdapterLink/*.{c,h}'
+  s.public_header_files = 'InMobiAdapterLink/*.h'
   s.dependency 'Flutter'
   s.vendored_frameworks = ads_framework
   # The framework's PrivacyInfo.xcprivacy (from native 1.28.0), in a resource
@@ -67,7 +68,8 @@ ezoic-swift-sdk-dist GitHub release; the CocoaPods trunk pod is not used.
   s.static_framework = true
 
   # Flutter.framework does not contain a i386 slice.
-  xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
+  xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
+               'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) EZOIC_INCLUDE_INMOBI' }
 
   # Meta Audience Network, from pubspec.yaml ezoic.ios_sdk.meta_pod_dependencies
   # (GoogleMobileAdsMediationFacebook: Google's Meta adapter, module
@@ -80,7 +82,7 @@ ezoic-swift-sdk-dist GitHub release; the CocoaPods trunk pod is not used.
   # code in the app.
   if include_meta
     meta_pod_dependencies.each { |name, requirement| s.dependency name, requirement.to_s }
-    xcconfig['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = '$(inherited) EZOIC_INCLUDE_META'
+    xcconfig['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] += ' EZOIC_INCLUDE_META'
   end
   s.pod_target_xcconfig = xcconfig
   s.swift_version = '5.9'

@@ -196,6 +196,30 @@ void main() {
     });
   });
 
+  group('EzoicAds.setContentUrl', () {
+    test('sends the content URL', () async {
+      mockMain((_) => null);
+      await EzoicAds.setContentUrl('https://example.com/article');
+      expect(calls.single.method, 'setContentUrl');
+      expect(calls.single.arguments, {'url': 'https://example.com/article'});
+    });
+
+    test('sends null to restore the default URL', () async {
+      mockMain((_) => null);
+      await EzoicAds.setContentUrl(null);
+      expect(calls.single.method, 'setContentUrl');
+      expect(calls.single.arguments, {'url': null});
+    });
+
+    test('propagates native failures', () async {
+      mockMain((_) => throw PlatformException(code: 'EzoicAds'));
+      await expectLater(
+        EzoicAds.setContentUrl('https://example.com/article'),
+        throwsA(isA<PlatformException>()),
+      );
+    });
+  });
+
   group('EzoicAds.setAppContent', () {
     test('sends language and genre', () async {
       mockMain((_) => null);

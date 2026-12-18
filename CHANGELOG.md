@@ -1,3 +1,12 @@
+## 1.33.0
+
+* Uses native iOS 1.33.0 and Android 1.32.0.
+* Includes InMobi bidding through Google Ad Manager on both platforms, with no app code needed. Both iOS installation paths include Google's adapter 11.5.0.0, even with Meta disabled.
+* Requires Google Mobile Ads iOS 13.3+ (below 14). InMobi's SDK is a dynamic framework: hosts linking only from a framework target must embed and sign `InMobiSDK.framework` in the final app.
+* Add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in your iOS app's `Info.plist`.
+* Adds `EzoicAds.setContentUrl(String?)` on both platforms; null restores the publisher's site URL. Google Ad Manager requests now carry PPID when consent permits and a content URL.
+* Includes native empty-banner retries and withholds PPID when consent is unclear.
+
 ## 1.29.0
 
 * Uses native SDK 1.29.0 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.29.0`) and iOS (`EzoicAdsSDK` 1.29.0). No Dart API changes.

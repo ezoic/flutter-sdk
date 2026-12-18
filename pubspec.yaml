@@ -1,6 +1,6 @@
 name: ezoic_flutter_sdk
 description: Ezoic Ads SDK for Flutter (Prebid + Google Ad Manager banner, native, interstitial and rewarded ads).
-version: 1.29.0
+version: 1.33.0
 homepage: https://github.com/ezoic/flutter-sdk
 publish_to: none
 
@@ -48,12 +48,13 @@ flutter:
 # Manager builds don't use this block.
 ezoic:
   ios_sdk:
-    version: 1.29.0
+    version: 1.33.0
     sha256:
-      EzoicAdsSDK: 3710e40259e340031e161d22d4139d8388e517a0318cef5bc955c1697d83b494
+      EzoicAdsSDK: 752f1121d76f6f74e0b6ef10e8deeb6e45db1cdcfde148b9363b92e7a16a7d62
     pod_dependencies:
       PrebidMobile: "3.4.1"
-      Google-Mobile-Ads-SDK: "~> 13.0"
+      Google-Mobile-Ads-SDK: "~> 13.3"
       AmazonPublisherServicesSDK: "5.6.6"
+      GoogleMobileAdsMediationInMobi: "11.5.0.0"
     meta_pod_dependencies:
       GoogleMobileAdsMediationFacebook: "6.21.1.0"

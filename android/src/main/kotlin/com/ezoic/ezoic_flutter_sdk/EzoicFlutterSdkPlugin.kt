@@ -203,6 +203,10 @@ class EzoicFlutterSdkPlugin : FlutterPlugin, ActivityAware, MethodChannel.Method
       "isConsentRequired" -> result.success(EzoicAds.instance.isConsentRequired)
       "isPrivacyOptionsRequired" -> result.success(EzoicAds.instance.isPrivacyOptionsRequired)
       "isBuiltInCmpIncluded" -> result.success(EzoicAds.instance.isBuiltInCmpIncluded)
+      "setContentUrl" -> {
+        EzoicAds.instance.setContentUrl(call.argument<String>("url"))
+        result.success(null)
+      }
       "setAppContent" -> {
         EzoicAds.instance.setAppContent(call.argument<String>("language"), call.argument<String>("genre"))
         result.success(null)

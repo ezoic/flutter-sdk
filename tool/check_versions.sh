@@ -95,7 +95,7 @@ grep -q "'meta_pod_dependencies'" ios/ezoic_flutter_sdk.podspec ||
   fail "ios/ezoic_flutter_sdk.podspec doesn't read ezoic.ios_sdk.meta_pod_dependencies"
 
 # check_pod_pins <dist Package.swift>: the pods match what the native release
-# was built against (Prebid and APS exact, Google Mobile Ads the same major,
+# was built against (Prebid and APS exact, Google Mobile Ads the same minimum,
 # Google's Meta adapter exact). Google tags its mediation adapter Swift
 # packages A.B.(C*100+D) for adapter A.B.C.D: 6.21.100 is
 # GoogleMobileAdsMediationFacebook 6.21.1.0.
@@ -111,15 +111,20 @@ check_pod_pins() {
     fail "AmazonPublisherServicesSDK is '$want' in pubspec.yaml but '$got' in ezoic-swift-sdk-dist $native"
   # GMA spans two lines in the manifest: the package URL, then the range.
   got=$(grep -A2 'swift-package-manager-google-mobile-ads' "$manifest" |
-    sed -nE 's#.*"([0-9]+)\.[0-9]+\.[0-9]+" *\.\.<.*#\1#p' | head -1)
-  want=$(pod_get pubspec.yaml Google-Mobile-Ads-SDK | sed -nE 's#^~> *([0-9]+)(\..*)?$#\1#p')
+    sed -nE 's#.*"([0-9]+\.[0-9]+)\.[0-9]+" *\.\.<.*#\1#p' | head -1)
+  want=$(pod_get pubspec.yaml Google-Mobile-Ads-SDK | sed -nE 's#^~> *([0-9]+\.[0-9]+)(\..*)?$#\1#p')
   [ -n "$got" ] && [ "$got" = "$want" ] ||
-    fail "Google-Mobile-Ads-SDK major is '$want' in pubspec.yaml but '$got' in ezoic-swift-sdk-dist $native"
+    fail "Google-Mobile-Ads-SDK minimum is '$want' in pubspec.yaml but '$got' in ezoic-swift-sdk-dist $native"
   got=$(sed -nE 's#.*googleads-mobile-ios-mediation-meta(\.git)?", exact: "([0-9]+)\.([0-9]+)\.([0-9]+)".*#\2 \3 \4#p' "$manifest" |
     head -1 | awk 'NF == 3 { printf "%s.%s.%d.%d\n", $1, $2, int($3 / 100), $3 % 100 }')
   want=$(pod_get pubspec.yaml GoogleMobileAdsMediationFacebook meta_pod_dependencies)
   [ -n "$got" ] && [ "$got" = "$want" ] ||
     fail "GoogleMobileAdsMediationFacebook is '$want' in pubspec.yaml but '$got' (from the googleads-mobile-ios-mediation-meta tag) in ezoic-swift-sdk-dist $native"
+  got=$(sed -nE 's#.*googleads-mobile-ios-mediation-inmobi(\.git)?", exact: "([0-9]+)\.([0-9]+)\.([0-9]+)".*#\2 \3 \4#p' "$manifest" |
+    head -1 | awk 'NF == 3 { printf "%s.%s.%d.%d\n", $1, $2, int($3 / 100), $3 % 100 }')
+  want=$(pod_get pubspec.yaml GoogleMobileAdsMediationInMobi)
+  [ -n "$got" ] && [ "$got" = "$want" ] ||
+    fail "GoogleMobileAdsMediationInMobi is '$want' in pubspec.yaml but '$got' in the native distribution $native"
 }
 
 if [ -n "$dist_manifest" ]; then
