@@ -169,6 +169,13 @@ jobs:
             # One copy of the CMP and consent-core frameworks, from ezoic_flutter_cmp_sdk.
             test "$(grep -o '"EzoicCmpSDKBinary"' 'Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig' | wc -l)" -eq 1
             test "$(grep -o '"EzoicConsentCoreBinary"' 'Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig' | wc -l)" -eq 1
+            # InMobi stays included even when Meta is disabled.
+            if [ "${{ matrix.case }}" = cmp ]; then
+              if grep -qE '^  - (GoogleMobileAdsMediationInMobi|InMobiSDK) \(' Podfile.lock; then exit 1; fi
+            else
+              grep -qE '^  - GoogleMobileAdsMediationInMobi \(11\.5\.0\.0\)' Podfile.lock
+              grep -qE '^  - InMobiSDK \(' Podfile.lock
+            fi
             # Meta Audience Network: Google's adapter pod while Meta is on.
             if [ "${{ matrix.case }}" = cmp ] || [ "${{ matrix.without-meta }}" = true ]; then
               if grep -qE '^  - (GoogleMobileAdsMediationFacebook|FBAudienceNetwork) \(' Podfile.lock; then exit 1; fi
@@ -213,3 +220,26 @@ jobs:
             echo "$class linked: $found (expected $expect)"
             [ "$found" = "$expect" ]
           done
+
+      - name: Check InMobi linking and embedding
+        working-directory: ${{ runner.temp }}/app/build/ios/iphonesimulator/Runner.app
+        run: |
+          expect=true
+          if [ "${{ matrix.case }}" = cmp ]; then expect=false; fi
+          for class in GADMediationAdapterInMobi _TtC9InMobiSDK5IMSdk; do
+            found=false
+            for binary in Runner *.dylib Frameworks/*.framework/*; do
+              [ -f "$binary" ] || continue
+              if nm -U "$binary" 2>/dev/null | awk -v sym="_OBJC_CLASS_\$_$class" '$NF == sym { f = 1 } END { exit !f }'; then
+                echo "$class is linked into $binary"
+                found=true
+              fi
+            done
+            echo "$class linked: $found (expected $expect)"
+            [ "$found" = "$expect" ]
+          done
+          if $expect; then
+            test -f Frameworks/InMobiSDK.framework/InMobiSDK
+          else
+            test ! -e Frameworks/InMobiSDK.framework
+          fi

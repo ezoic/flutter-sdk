@@ -10,7 +10,7 @@ on; apps that only need the CMP can use that package alone.
 
 ## Requirements
 
-- iOS 15.0+, built with Xcode 26.2+.
+- iOS 15.0+, built with Xcode 26.2+, Google Mobile Ads 13.3+ (below 14).
 - Android `minSdk` 24+, Kotlin 2.2+.
 - Flutter 3.41+ (Dart 3.11+).
 
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.1
+      ref: v1.33.2
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -58,7 +58,8 @@ trunk (which stopped at 1.19.1). `pod install` downloads the native SDK
 for the pinned version and checks each file's SHA-256, so the first
 `pod install` needs network access to GitHub. It also installs the
 `PrebidMobile`, `Google-Mobile-Ads-SDK` and `AmazonPublisherServicesSDK` pods
-the native SDK links, and Google's Meta Audience Network adapter,
+the native SDK links, Google's InMobi adapter
+(`GoogleMobileAdsMediationInMobi` 11.5.0.0), and Google's Meta Audience Network adapter,
 `GoogleMobileAdsMediationFacebook` (see
 [Meta Audience Network](#meta-audience-network), which also covers leaving it
 out). CocoaPods and Swift Package Manager builds both get exactly the pinned
@@ -361,14 +362,30 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.1
+      ref: v1.33.2
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.1
+      ref: v1.33.2
       path: ezoic_flutter_cmp_sdk
 ```
+
+## InMobi bidding
+
+InMobi is included on both platforms and bids through Google Ad Manager
+SDK Bidding. No app code is needed; bidding starts when your app's InMobi
+mappings are configured in Google Ad Manager.
+
+On iOS, both Swift Package Manager and CocoaPods include Google's InMobi
+adapter 11.5.0.0 and InMobi SDK 11.5.0, including when Meta is disabled.
+Google Mobile Ads 13.3 or later (below 14) is required.
+Add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in
+`ios/Runner/Info.plist`.
+
+`InMobiSDK.framework` is dynamic. Standard Flutter app builds embed it
+automatically. If you link the plugin only from a framework target, make
+sure the final app target embeds and signs `InMobiSDK.framework`.
 
 ## Meta Audience Network
 
@@ -551,6 +568,22 @@ an unlabelled pageview.
 If you label every screen yourself, set `autoTrackPageviews: false` so the
 native SDK never records host-screen pageviews on its own.
 
+## Content URL and request identity
+
+Google Ad Manager requests now include the publisher-provided identifier
+(PPID) when consent permits it, and the publisher's site URL by default.
+To describe a specific article or screen on both platforms:
+
+```dart
+await EzoicAds.setContentUrl('https://example.com/article');
+await EzoicAds.setContentUrl(null); // Restore the publisher's site URL.
+```
+
+Use an absolute HTTP(S) URL of at most 512 characters. Null or blank restores
+the default. You can call this before initialization.
+
+Native SDK updates also retry empty banners automatically.
+
 ## Error codes
 
 `EzoicErrorCode.consentRequired` (5001) is reported when an ad load fails
@@ -602,6 +635,7 @@ try {
 - `setGDPRConsent(bool applies, [String? consentString])`, `setGPPConsent([String? gppString, String? sectionIds])`, `setSubjectToCOPPA(bool)` → `Future<void>`
 - `trackPageview([String? screen])` → `Future<bool>`
 - `setAppContent({String? language, String? genre})` → `Future<void>`
+- `setContentUrl(String? url)` → `Future<void>`
 - `presentConsentIfRequired()`, `presentConsentSettings()` → `Future<EzoicConsentOutcome>`
 - `isConsentRequired()`, `isPrivacyOptionsRequired()` → `Future<bool?>`
 - `isBuiltInCmpIncluded()` → `Future<bool>` ([Using your own CMP](#using-your-own-cmp))

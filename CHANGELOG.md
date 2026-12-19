@@ -1,3 +1,12 @@
+## 1.33.2
+
+* Uses native 1.33.1 on both platforms, as in 1.33.1.
+* iOS, CocoaPods: the plugin's pod now depends on Google's InMobi adapter `GoogleMobileAdsMediationInMobi` 11.5.0.0 (InMobi SDK 11.5.0) and links it, also with Meta turned off, so CocoaPods builds get InMobi bidding through Google Ad Manager like Swift Package Manager builds and Android (1.33.1 said they did not). No app code is needed.
+* iOS: requires Google Mobile Ads 13.3 or later (below 14) on both installation paths.
+* iOS: `InMobiSDK.framework` is a dynamic framework. Standard Flutter apps embed it automatically; if you link the plugin only from a framework target, make sure the final app target embeds and signs it.
+* iOS: add InMobi's SKAdNetwork ID, `wzmmz9fp6w.skadnetwork`, to `SKAdNetworkItems` in your app's `Info.plist`.
+* New `EzoicAds.setContentUrl(String?)` on both platforms sets the content URL sent on Google Ad Manager requests; `null` restores the default (your site URL). It can be called before `initialize`.
+
 ## 1.33.1
 
 * Uses native SDK 1.33.1 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.33.1`) and iOS (`EzoicAdsSDK` 1.33.1). No Dart API changes. This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 to 1.33.0 as well.

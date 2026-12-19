@@ -45,7 +45,7 @@ dependencies:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.1
+      ref: v1.33.2
       path: ezoic_flutter_cmp_sdk
 ```
 

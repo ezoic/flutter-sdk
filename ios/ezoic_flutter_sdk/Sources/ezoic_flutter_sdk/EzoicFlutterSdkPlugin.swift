@@ -83,6 +83,9 @@ public class EzoicFlutterSdkPlugin: NSObject, FlutterPlugin {
   }
 
   public static func register(with registrar: FlutterPluginRegistrar) {
+    #if EZOIC_INCLUDE_INMOBI
+    _ = _ezoicInMobiAdapterClass
+    #endif
     #if EZOIC_INCLUDE_META
     // A static link only loads EzoicMetaAdapterLink.swift's object file, and
     // with it Google's Meta adapter, if something it keeps uses a symbol from
@@ -164,6 +167,10 @@ public class EzoicFlutterSdkPlugin: NSObject, FlutterPlugin {
       result(EzoicAds.shared.isPrivacyOptionsRequired)
     case "isBuiltInCmpIncluded":
       result(EzoicAds.isBuiltInCmpIncluded)
+    case "setContentUrl":
+      let args = call.arguments as? [String: Any]
+      EzoicAds.shared.setContentUrl(args?["url"] as? String)
+      result(nil)
     case "setAppContent":
       let args = call.arguments as? [String: Any]
       EzoicAds.shared.setAppContent(language: args?["language"] as? String, genre: args?["genre"] as? String)

@@ -128,6 +128,8 @@ esac
 
 ads_init="  debugPrint('EzoicAds.isBuiltInCmpIncluded: \${await EzoicAds.isBuiltInCmpIncluded()}');
   await EzoicAds.setAppContent(language: 'en', genre: 'News');
+  await EzoicAds.setContentUrl('https://example.com/article');
+  await EzoicAds.setContentUrl(null);
   await EzoicAds.initialize(
       const EzoicConfiguration(domain: 'example.com', appPaid: false));
   debugPrint('EzoicAds initialized');"
