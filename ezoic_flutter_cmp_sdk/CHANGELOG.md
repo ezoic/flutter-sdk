@@ -1,7 +1,7 @@
-## 1.33.0
+## 1.33.1
 
-* Uses native iOS 1.33.0 and Android 1.32.0. No CMP API changes.
-* Released together with `ezoic_flutter_sdk` 1.33.0, which adds InMobi bidding and a content URL API. This standalone CMP package includes no ads SDKs.
+* Uses native iOS 1.33.1 and Android 1.32.0. No CMP API changes.
+* Released together with `ezoic_flutter_sdk` 1.33.1, which adds InMobi bidding and a content URL API. This standalone CMP package includes no ads SDKs.
 
 ## 1.29.0
 
