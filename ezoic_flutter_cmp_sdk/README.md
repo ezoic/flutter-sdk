@@ -17,7 +17,7 @@ these keys from `UserDefaults` on iOS and the default `SharedPreferences` on
 Android. Whether GDPR applies, and whether the dialog is on, come from your
 Ezoic settings for the domain you pass to `initialize`.
 
-It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.32.0 on Android and
+It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.33.1 on Android and
 `EzoicCmpSDK` 1.33.1 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
 on iOS.
 

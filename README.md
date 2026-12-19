@@ -3,7 +3,7 @@
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
 native SDKs: `EzoicAdsSDK` 1.33.1 on iOS and
-`com.ezoic.sdk:ezoic-ads-sdk` 1.32.0 on Android. The built-in consent
+`com.ezoic.sdk:ezoic-ads-sdk` 1.33.1 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
 on; apps that only need the CMP can use that package alone.
@@ -399,7 +399,7 @@ app the native SDK sends `meta1` in its `X-Ezoic-SDK-Caps` header.
 
 | | Android | iOS |
 |---|---|---|
-| Comes from | `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk` 1.32.0 | Google's adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1. Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist. CocoaPods: this plugin's podspec adds the `GoogleMobileAdsMediationFacebook` pod (exactly 6.21.1.0) and links the adapter |
+| Comes from | `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk` 1.33.1 | Google's adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1. Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist. CocoaPods: this plugin's podspec adds the `GoogleMobileAdsMediationFacebook` pod (exactly 6.21.1.0) and links the adapter |
 | App size | About 2.4 MB more in a minified release APK | With CocoaPods, about 7 MB more in a release `Runner.app` (about 2.2 MB zipped): Meta's SDK is embedded as `FBAudienceNetwork.framework` (6.9 MB, arm64), and the adapter adds about 70 KB to `Runner`. Swift Package Manager links both statically into `Runner` instead |
 | Leave it out | [Gradle exclude](#leaving-meta-out) | CocoaPods: [one line in the Podfile](#leaving-meta-out). Swift Package Manager: not possible, use CocoaPods |
 

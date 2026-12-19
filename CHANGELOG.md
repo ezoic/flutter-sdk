@@ -1,6 +1,8 @@
 ## 1.33.1
 
-* Uses native iOS 1.33.1 and Android 1.32.0.
+* Uses native 1.33.1 on both platforms.
+* This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 to 1.33.0 as well.
+* Price-floor steps always end with the zero-floor step, so a request is no longer dropped before its last try.
 * Includes InMobi bidding through Google Ad Manager on both platforms, with no app code needed. Both iOS installation paths include Google's adapter 11.5.0.0, even with Meta disabled.
 * Requires Google Mobile Ads iOS 13.3+ (below 14). InMobi's SDK is a dynamic framework: hosts linking only from a framework target must embed and sign `InMobiSDK.framework` in the final app.
 * Add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in your iOS app's `Info.plist`.
