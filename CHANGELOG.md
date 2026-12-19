@@ -1,3 +1,11 @@
+## 1.33.3
+
+* Uses native SDK 1.33.3 on both platforms. No Dart API changes.
+* Startup requests retry after 1, 2 and 4 seconds when the server cannot be reached or returns a server error (5xx). Blocks and refusals are final. No retry starts after 35 seconds; an unanswered request can keep initialization waiting for about 55 seconds.
+* iOS: a Prebid startup failure no longer stops Google ads. Both platforms stop waiting for Prebid after 5 seconds and use it once it is ready.
+* If Google Mobile Ads has not started after 35 seconds, `initialize` throws a `PlatformException`. A later call can try again.
+* Includes native 1.33.2's banner refresh change: creative age counts while hidden, but refresh still needs a visible ad and one continuous visible second.
+
 ## 1.33.2
 
 * Uses native 1.33.1 on both platforms, as in 1.33.1.
