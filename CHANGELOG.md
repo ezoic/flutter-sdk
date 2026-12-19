@@ -1,13 +1,21 @@
+## 1.33.2
+
+* Uses native 1.33.1 on both platforms, as in 1.33.1.
+* iOS, CocoaPods: the plugin's pod now depends on Google's InMobi adapter `GoogleMobileAdsMediationInMobi` 11.5.0.0 (InMobi SDK 11.5.0) and links it, also with Meta turned off, so CocoaPods builds get InMobi bidding through Google Ad Manager like Swift Package Manager builds and Android (1.33.1 said they did not). No app code is needed.
+* iOS: requires Google Mobile Ads 13.3 or later (below 14) on both installation paths.
+* iOS: `InMobiSDK.framework` is a dynamic framework. Standard Flutter apps embed it automatically; if you link the plugin only from a framework target, make sure the final app target embeds and signs it.
+* iOS: add InMobi's SKAdNetwork ID, `wzmmz9fp6w.skadnetwork`, to `SKAdNetworkItems` in your app's `Info.plist`.
+* New `EzoicAds.setContentUrl(String?)` on both platforms sets the content URL sent on Google Ad Manager requests; `null` restores the default (your site URL). It can be called before `initialize`.
+
 ## 1.33.1
 
-* Uses native 1.33.1 on both platforms.
-* This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 to 1.33.0 as well.
+* Uses native SDK 1.33.1 on Android (`com.ezoic.sdk:ezoic-ads-sdk:1.33.1`) and iOS (`EzoicAdsSDK` 1.33.1). No Dart API changes. This is the first release of this package since 1.29.0, so it brings the native changes of 1.30.0 to 1.33.0 as well.
+* A banner whose request gets no ad asks again instead of staying empty: up to 3 more times, after 1×, 2× and 4× the refresh interval, and only while the banner is on screen.
+* Google Ad Manager requests carry a publisher-provided ID (PPID) and a content URL (your site, `https://<domain>/`). The PPID is a hash of the SDK's per-install id and the domain id; the advertising id is never used. It is withheld under COPPA, for a known child, after a US opt-out, for non-personalized ads, and whenever the region or the consent data can't be read.
 * Price-floor steps always end with the zero-floor step, so a request is no longer dropped before its last try.
-* Includes InMobi bidding through Google Ad Manager on both platforms, with no app code needed. Both iOS installation paths include Google's adapter 11.5.0.0, even with Meta disabled.
-* Requires Google Mobile Ads iOS 13.3+ (below 14). InMobi's SDK is a dynamic framework: hosts linking only from a framework target must embed and sign `InMobiSDK.framework` in the final app.
-* Add InMobi's `wzmmz9fp6w.skadnetwork` to `SKAdNetworkItems` in your iOS app's `Info.plist`.
-* Adds `EzoicAds.setContentUrl(String?)` on both platforms; null restores the publisher's site URL. Google Ad Manager requests now carry PPID when consent permits and a content URL.
-* Includes native empty-banner retries and withholds PPID when consent is unclear.
+* iOS: InMobi bids through Google Ad Manager SDK Bidding, as on Android. It needs nothing in the app and does nothing until Ezoic's Google Ad Manager has InMobi mappings for your app.
+  * Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist 1.33.1 includes Google's InMobi adapter 11.5.0.0 (InMobi SDK 11.5.0, a dynamic framework that Xcode embeds in the app) and needs Google Mobile Ads 13.3 or later.
+  * CocoaPods: the plugin's pod does not include the InMobi adapter, so CocoaPods builds don't get InMobi through SDK Bidding.
 
 ## 1.29.0
 
