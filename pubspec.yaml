@@ -48,9 +48,9 @@ flutter:
 # Manager builds don't use this block.
 ezoic:
   ios_sdk:
-    version: 1.35.0
+    version: 1.35.1
     sha256:
-      EzoicAdsSDK: 7561986b7b80ca900630fd29374ea0d8ae05c40b44d1a501f63e29f5e3b87ae0
+      EzoicAdsSDK: 65d137219903591ac9500be4fa41142ae0a8a18828b371ff4547767cf69584b5
     pod_dependencies:
       PrebidMobile: "3.4.1"
       Google-Mobile-Ads-SDK: "~> 13.3"
