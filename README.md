@@ -2,8 +2,8 @@
 
 Flutter plugin for the Ezoic Ads SDK (Prebid + Google Ad Manager banner,
 native, outstream, instream, interstitial and rewarded ads). It wraps the
-native SDKs: `EzoicAdsSDK` 1.33.3 on iOS and
-`com.ezoic.sdk:ezoic-ads-sdk` 1.33.3 on Android. The built-in consent
+native SDKs: `EzoicAdsSDK` 1.35.0 on iOS and
+`com.ezoic.sdk:ezoic-ads-sdk` 1.35.0 on Android. The built-in consent
 management (CMP) comes from the sibling package
 [`ezoic_flutter_cmp_sdk`](ezoic_flutter_cmp_sdk/), which this package depends
 on; apps that only need the CMP can use that package alone.
@@ -24,7 +24,7 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.3
+      ref: v1.35.0
 ```
 
 This also brings in `ezoic_flutter_cmp_sdk` from the same tag; don't add it to
@@ -223,9 +223,9 @@ with an `EzoicConsentOutcome`; they do not throw for consent results:
   even if the user already decided. In covered US states it opens the US
   privacy settings. It returns `NotRequired` elsewhere, when `cmpEnabled` is
   `false`, when another CMP is present, or when consent is managed by the app.
-- **iOS, App Tracking Transparency denied:** if the user denied (or the
-  device restricts) tracking, the built-in CMP rejects consent automatically
-  and shows no dialog: `presentConsentIfRequired()` returns
+- **iOS, App Tracking Transparency denied:** in GDPR regions, if the user
+  denied (or the device restricts) tracking, the built-in CMP rejects consent
+  automatically and shows no dialog: `presentConsentIfRequired()` returns
   `Decided(rejectAll)` (then `AlreadyDecided()` once stored),
   `presentConsentSettings()` returns `Decided(rejectAll)`, and
   `isPrivacyOptionsRequired()` is `false`. It asks again if the user later
@@ -266,9 +266,23 @@ built-in CMP behaves like Ezoic's web CMP. There is nothing to call:
   opt-out, Google Ad Manager requests ask for restricted data processing.
 - **Ads never wait** for the US notice; `presentConsentIfRequired()` returns
   `NotRequired` in these states.
+- **iOS, App Tracking Transparency:** from native 1.34.0 the two choices are
+  independent. Denied or restricted tracking no longer opts the user out, and
+  the notice and settings stay available. An opt-out stored that way by an
+  earlier version stays until the user changes it or you call `resetConsent()`.
 
 The SDK doesn't write GPP keys when another CMP already wrote them, when you
 call `setGPPConsent`, or when `autoReadConsent` is `false`.
+
+### Ads without App Tracking Transparency (iOS)
+
+From native 1.34.0, until the user allows tracking (also while the prompt has
+not been answered), the native SDK asks Google for non-personalized ads, sends
+no publisher-provided ID, uses a temporary device ID, limits Meta's data use
+and doesn't ask Amazon for bids. This applies with your own CMP too. The SDK
+turns off Google's publisher first-party ID and doesn't turn it on again, and
+the limit on Google's and Meta's personalization lasts for the session, even if
+the user allows tracking later in it.
 
 ### Using your own CMP
 
@@ -369,12 +383,12 @@ dependencies:
   ezoic_flutter_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.3
+      ref: v1.35.0
 dependency_overrides:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.3
+      ref: v1.35.0
       path: ezoic_flutter_cmp_sdk
 ```
 
@@ -383,6 +397,14 @@ dependency_overrides:
 InMobi is included on both platforms and bids through Google Ad Manager
 SDK Bidding. No app code is needed; bidding starts when your app's InMobi
 mappings are configured in Google Ad Manager.
+
+From native 1.35.0 the SDK starts InMobi itself when Google Mobile Ads hasn't.
+It does so after Google Mobile Ads has started and, with the built-in CMP, after
+the consent decision. With another CMP, collect consent before you call
+`EzoicAds.initialize`. If your app already runs the InMobi SDK with your own
+InMobi account, let it finish starting before `EzoicAds.initialize`: the SDK
+then leaves it alone. InMobi accepts one account per app, so a later start with
+another account fails.
 
 On iOS, both Swift Package Manager and CocoaPods include Google's InMobi
 adapter 11.5.0.0 and InMobi SDK 11.5.0, including when Meta is disabled.
@@ -401,12 +423,11 @@ adapter, so Meta bids for banner, interstitial, rewarded and native inventory
 in Ezoic's Google Ad Manager auctions (GAM SDK Bidding). Those impressions
 report as Google Ad Manager. Meta is on by default and there is nothing to
 configure, initialize or call from Dart: Ezoic maps Meta's placements in Google
-Ad Manager, and Meta does nothing until those mappings exist. With Meta in the
-app the native SDK sends `meta1` in its `X-Ezoic-SDK-Caps` header.
+Ad Manager, and Meta does nothing until those mappings exist.
 
 | | Android | iOS |
 |---|---|---|
-| Comes from | `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk` 1.33.3 | Google's adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1. Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist. CocoaPods: this plugin's podspec adds the `GoogleMobileAdsMediationFacebook` pod (exactly 6.21.1.0) and links the adapter |
+| Comes from | `com.google.ads.mediation:facebook:6.21.0.3` (Meta Audience Network SDK 6.21.0), a dependency of `ezoic-ads-sdk` 1.35.0 | Google's adapter 6.21.1.0 with `FBAudienceNetwork` 6.21.1. Swift Package Manager: the `EzoicAdsSDK` product of ezoic-swift-sdk-dist. CocoaPods: this plugin's podspec adds the `GoogleMobileAdsMediationFacebook` pod (exactly 6.21.1.0) and links the adapter |
 | App size | About 2.4 MB more in a minified release APK | With CocoaPods, about 7 MB more in a release `Runner.app` (about 2.2 MB zipped): Meta's SDK is embedded as `FBAudienceNetwork.framework` (6.9 MB, arm64), and the adapter adds about 70 KB to `Runner`. Swift Package Manager links both statically into `Runner` instead |
 | Leave it out | [Gradle exclude](#leaving-meta-out) | CocoaPods: [one line in the Podfile](#leaving-meta-out). Swift Package Manager: not possible, use CocoaPods |
 
@@ -447,8 +468,8 @@ What else it means for your app:
   `FBAdSettings.setAdvertiserTrackingEnabled` yourself.
 - **If your app sets Meta's flags itself** (mixed audience, Limited Data Use):
   Meta keeps one value for each, so when the SDK clears its own setting (COPPA
-  turned off, the US opt-out withdrawn) it clears yours too. Set them again
-  after that.
+  turned off, or on Android the US opt-out withdrawn) it clears yours too. Set
+  them again after that. On iOS the SDK never clears Limited Data Use.
 
 ### Leaving Meta out
 
@@ -666,8 +687,8 @@ requested `EzoicBannerSize` (default `mediumRectangle` / 300×250). When a load
 does not fill and `collapseOnNoFill` is true (the default), the widget collapses
 to zero size, so an empty ad box is not left on screen. The native banner stays
 mounted while collapsed, so a later refresh that fills shows it again.
-Changing `adUnitIdentifier`, `size` or `collapseOnNoFill` replaces the banner
-with a new one.
+Changing `adUnitIdentifier`, `size`, `collapseOnNoFill`, `lazyLoadEnabled` or
+`automaticSizesEnabled` replaces the banner with a new one.
 
 ```dart
 import 'package:ezoic_flutter_sdk/ezoic_flutter_sdk.dart';
@@ -685,6 +706,48 @@ EzoicBannerView(
 `onSizeChange` reports the displayed creative size in dp/pt after a successful
 load, or `0 × 0` when the view collapses. Set `collapseOnNoFill: false` to keep
 the reserved size on a no-fill.
+
+### When a banner loads
+
+From native 1.34.0 a banner waits for its first request until it is on screen or
+close to it and the app is in the foreground (`lazyLoadEnabled`, default
+`true`). A banner in a scrolling list needs nothing special: on Android it loads
+once Flutter builds it near the visible area, on iOS once it scrolls into view.
+
+**If your app shows the banner only after `onLoad`, set
+`lazyLoadEnabled: false`.** A banner that is hidden until it loads (inside an
+`Offstage`, for example) can otherwise wait forever: the request waits for the
+banner to be seen, and your app waits for the request. You can also just show
+the banner: it collapses by itself when there is no ad.
+
+```dart
+Offstage(
+  offstage: !loaded,
+  child: EzoicBannerView(
+    adUnitIdentifier: '12345',
+    lazyLoadEnabled: false,
+    onLoad: () => setState(() => loaded = true),
+  ),
+)
+```
+
+Keep the widget in the tree at its full size while it loads: Flutter creates no
+native view for a zero-size widget on Android, whatever this setting is.
+
+### Banner sizes
+
+From native 1.34.0 a banner also requests the smaller standard sizes that fit
+inside `size` (`automaticSizesEnabled`, default `true`): a 300×250 banner can
+also fill with 300×100 or 300×50. The widget keeps the requested size and
+centers a smaller creative in it; `onSizeChange` reports the creative's size.
+Set `automaticSizesEnabled: false` to request only `size`.
+
+Sizes that don't fit the space the widget gets from its parent are left out. If
+none fits, the load fails and `onError` gets native error 3002 (invalid ad unit).
+With `lazyLoadEnabled: false` on iOS, the size is checked against the screen
+instead, because the widget has no native layout yet.
+
+### Refresh
 
 Banners refresh automatically every 30 seconds, or at the interval Ezoic sets
 for the ad unit; you do not set a refresh timer in the app
@@ -778,6 +841,11 @@ load does not fill and `collapseOnNoFill` is true (the default), the height
 drops to zero; the native view stays mounted. Don't wrap it in a fixed-height
 parent such as `SizedBox(height: …)`: the parent's height wins, so the widget
 can neither collapse nor take the creative's height.
+
+From native 1.34.0 the player is sized to the widget: 16:9, 300 to 640 dp/pt
+wide and at most 640×360. Give the widget at least 300 dp/pt of width (and
+169 of height, if a parent limits it). In a smaller space the load fails and
+`onError` gets native error 3002 (invalid ad unit).
 
 ```dart
 import 'package:ezoic_flutter_sdk/ezoic_flutter_sdk.dart';

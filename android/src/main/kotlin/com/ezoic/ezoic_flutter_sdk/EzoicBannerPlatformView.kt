@@ -35,6 +35,8 @@ class EzoicBannerPlatformView(
   private val adUnitId = (params["adUnitIdentifier"] as? String)?.toIntOrNull() ?: 0
   private val sizes = (params["size"] as? String ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
   private val collapseOnNoFill = (params["collapseOnNoFill"] as? Boolean) ?: true
+  private val lazyLoadEnabled = (params["lazyLoadEnabled"] as? Boolean) ?: true
+  private val automaticSizesEnabled = (params["automaticSizesEnabled"] as? Boolean) ?: true
   private val mainHandler = Handler(Looper.getMainLooper())
   private var banner: EzoicBannerView? = null
   private var loadStarted = false
@@ -62,6 +64,8 @@ class EzoicBannerPlatformView(
     loadStarted = true
     val banner = EzoicBannerView(context, adUnitId)
     banner.collapseOnNoFill = collapseOnNoFill
+    banner.lazyLoadEnabled = lazyLoadEnabled
+    banner.automaticSizesEnabled = automaticSizesEnabled
     // The listener must be assigned before loadAd(): native loadAd() fails
     // synchronously when the SDK is uninitialized.
     banner.listener = object : EzoicBannerViewListener {
@@ -81,7 +85,12 @@ class EzoicBannerPlatformView(
     }
     container.addView(banner)
     this.banner = banner
-    if (sizes.isEmpty()) banner.loadAd() else banner.loadAd(sizes)
+    // A list is an exact allowlist: only the single-size call adds automatic sizes.
+    when (sizes.size) {
+      0 -> banner.loadAd()
+      1 -> banner.loadAd(sizes[0])
+      else -> banner.loadAd(sizes)
+    }
   }
 
   /**

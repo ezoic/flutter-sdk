@@ -17,8 +17,8 @@ these keys from `UserDefaults` on iOS and the default `SharedPreferences` on
 Android. Whether GDPR applies, and whether the dialog is on, come from your
 Ezoic settings for the domain you pass to `initialize`.
 
-It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.33.3 on Android and
-`EzoicCmpSDK` 1.33.3 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
+It wraps the native CMP: `com.ezoic.sdk:ezoic-cmp-sdk` 1.35.0 on Android and
+`EzoicCmpSDK` 1.35.0 from [ezoic-swift-sdk-dist](https://github.com/ezoic/ezoic-swift-sdk-dist)
 on iOS.
 
 > **Using Ezoic ads?** Use [`ezoic_flutter_sdk`](../) instead. It already
@@ -45,7 +45,7 @@ dependencies:
   ezoic_flutter_cmp_sdk:
     git:
       url: https://github.com/ezoic/flutter-sdk.git
-      ref: v1.33.3
+      ref: v1.35.0
       path: ezoic_flutter_cmp_sdk
 ```
 
@@ -148,13 +148,19 @@ FutureBuilder<bool?>(
 | `AlreadyPresenting()` | A consent dialog is already on screen, or being prepared |
 | `Failed(code, message)` | The dialog couldn't be shown. `code`: `1001` not initialized or domain refused by Ezoic (nothing is written), `2001` network, `4001` render, `5002` invalid consent; `-1` when there was no foreground Activity / view controller or the platform call failed |
 
-**iOS, App Tracking Transparency denied:** if the user denied (or the device
-restricts) tracking, the CMP rejects consent automatically and shows no dialog:
+**iOS, App Tracking Transparency denied:** in GDPR regions, if the user denied
+(or the device restricts) tracking, the CMP rejects consent automatically and
+shows no dialog:
 `presentConsentIfRequired()` returns `Decided(rejectAll)` (then
 `AlreadyDecided()` once stored), `presentConsentSettings()` returns
 `Decided(rejectAll)`, and `isPrivacyOptionsRequired()` is `false`
 (`isConsentRequired()` too, once the rejection is stored). It asks again if
 the user later allows tracking.
+
+In covered US states the two choices are independent from native 1.34.0. Denied
+or restricted tracking no longer opts the user out, and the notice and settings
+stay available. An opt-out stored that way by an earlier version stays until
+the user changes it or you call `resetConsent()`.
 
 ## Using your own CMP
 

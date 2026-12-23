@@ -1,3 +1,8 @@
+## 1.35.0
+
+* Uses native SDK 1.35.0 on both platforms, which includes the native changes of 1.34.0. No CMP API changes and no ads SDKs in this package.
+* iOS: App Tracking Transparency and the US privacy choice are independent. Denied or restricted tracking no longer opts the user out in covered US states, and the notice and settings stay available. An opt-out stored that way before stays until the user changes it or you call `EzoicCmp.resetConsent()`. In GDPR regions denied tracking still rejects consent without a dialog.
+
 ## 1.33.3
 
 * Uses native SDK 1.33.3 on both platforms. No CMP API changes and no ads SDKs in this package.

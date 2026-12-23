@@ -51,6 +51,7 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            isReturnDefaultValues = true
             all {
                 it.useJUnitPlatform()
 
@@ -72,7 +73,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("com.ezoic.sdk:ezoic-ads-sdk:1.33.3")
+    implementation("com.ezoic.sdk:ezoic-ads-sdk:1.35.0")
     // The native-ad template references GMA `NativeAdView`/`MediaView`. The SDK
     // POM scopes play-services-ads at runtime (`implementation`), so those types
     // are not otherwise on the wrapper's compile classpath.

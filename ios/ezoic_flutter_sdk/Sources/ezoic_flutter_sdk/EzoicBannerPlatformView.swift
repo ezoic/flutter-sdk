@@ -23,6 +23,8 @@ class EzoicBannerPlatformView: NSObject, FlutterPlatformView, EzoicBannerViewDel
   private let adUnitId: Int
   private let sizes: [String]
   private let collapseOnNoFill: Bool
+  private let lazyLoadEnabled: Bool
+  private let automaticSizesEnabled: Bool
   private var banner: EzoicBannerView?
   private var loadStarted = false
 
@@ -32,6 +34,8 @@ class EzoicBannerPlatformView: NSObject, FlutterPlatformView, EzoicBannerViewDel
     adUnitId = Int(params?["adUnitIdentifier"] as? String ?? "") ?? 0
     sizes = (params?["size"] as? String ?? "").split(separator: ",").map { String($0) }
     collapseOnNoFill = (params?["collapseOnNoFill"] as? Bool) ?? true
+    lazyLoadEnabled = (params?["lazyLoadEnabled"] as? Bool) ?? true
+    automaticSizesEnabled = (params?["automaticSizesEnabled"] as? Bool) ?? true
     super.init()
     // The widget shrinks to zero while collapsed but keeps this view mounted;
     // clip so the banner never draws outside the widget's box.
@@ -61,6 +65,8 @@ class EzoicBannerPlatformView: NSObject, FlutterPlatformView, EzoicBannerViewDel
     loadStarted = true
     let view = EzoicBannerView(adUnitIdentifier: adUnitId)
     view.collapseOnNoFill = collapseOnNoFill
+    view.lazyLoadEnabled = lazyLoadEnabled
+    view.automaticSizesEnabled = automaticSizesEnabled
     // Assign the delegate BEFORE loadAd(): native loadAd() fails synchronously
     // when the SDK is uninitialized, so onError must already be wired.
     view.delegate = self
@@ -71,7 +77,12 @@ class EzoicBannerPlatformView: NSObject, FlutterPlatformView, EzoicBannerViewDel
       view.centerYAnchor.constraint(equalTo: container.centerYAnchor),
     ])
     banner = view
-    if sizes.isEmpty { view.loadAd() } else { view.loadAd(sizes: sizes) }
+    // A list is an exact allowlist: only the single-size call adds automatic sizes.
+    switch sizes.count {
+    case 0: view.loadAd()
+    case 1: view.loadAd(size: sizes[0])
+    default: view.loadAd(sizes: sizes)
+    }
   }
 
   func view() -> UIView { container }

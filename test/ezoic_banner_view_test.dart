@@ -235,6 +235,21 @@ void main() {
       expect(params['collapseOnNoFill'], isTrue);
     });
 
+    testWidgets('defaults lazy loading and automatic sizes to on',
+        (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: EzoicBannerView(adUnitIdentifier: '12345'),
+        ),
+      );
+
+      final androidView = tester.widget<AndroidView>(find.byType(AndroidView));
+      final params = androidView.creationParams as Map;
+      expect(params['lazyLoadEnabled'], isTrue);
+      expect(params['automaticSizesEnabled'], isTrue);
+    });
+
     testWidgets('sends no refresh settings so Ezoic decides',
         (tester) async {
       await tester.pumpWidget(
