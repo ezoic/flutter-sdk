@@ -1,3 +1,13 @@
+## 1.35.0
+
+* Uses native SDK 1.35.0 on Android and 1.35.1 on iOS. This is the first release of this package since 1.33.3, so it brings the native changes of 1.34.0 as well.
+* **Banners load when they are about to be seen.** The first request waits until the banner is on screen or close to it and the app is in the foreground. If your app shows the banner only after `onLoad`, set the new `EzoicBannerView(lazyLoadEnabled: false)`: a hidden banner that waits to be seen never loads. See [When a banner loads](README.md#when-a-banner-loads).
+* **Banners also request smaller standard sizes** that fit inside `size`, so a 300x250 banner can fill with 300x100 or 300x50. The widget keeps the requested size and centers the creative. Set the new `EzoicBannerView(automaticSizesEnabled: false)` to request only `size`. Sizes that don't fit the widget's space are left out, and a load where none fits fails with native error 3002 (invalid ad unit).
+* `EzoicOutstreamAdView`: the player is sized to the widget (16:9, 300 to 640 dp/pt wide) instead of a fixed 640x360. In less than 300x169 dp/pt the load fails with native error 3002 (invalid ad unit).
+* InMobi: the SDK starts InMobi itself when Google Mobile Ads hasn't, after the built-in CMP's consent decision, and marks child-directed users as age-restricted. An app where InMobi isn't set up in Google Ad Manager gets InMobi bids through Ezoic's own auction again. If your app runs InMobi with your own account, let it finish starting before `EzoicAds.initialize`.
+* iOS: App Tracking Transparency and the US privacy choice are independent. Denied or restricted tracking no longer opts the user out in covered US states, and the notice and settings stay available. An opt-out stored that way before stays until the user changes it or you call `EzoicAds.resetConsent()`. In GDPR regions denied tracking still rejects consent without a dialog.
+* iOS: without tracking permission, also before the user answers the prompt, the SDK requests non-personalized ads, sends no publisher-provided ID, uses a temporary device ID, limits Meta's data use and doesn't ask Amazon for bids. This applies with your own CMP too.
+
 ## 1.33.3
 
 * Uses native SDK 1.33.3 on both platforms. No Dart API changes.

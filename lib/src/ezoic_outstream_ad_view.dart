@@ -124,6 +124,9 @@ void attachEzoicOutstreamAdChannel(
 /// wrap it in a fixed-height parent: a parent's tight height overrides the
 /// widget's own, so it can neither collapse nor take the creative's height.
 ///
+/// The player is 16:9 and sized to the widget. It needs at least 300x169 dp/pt;
+/// a smaller widget fails with native error 3002 (invalid ad unit) through [onError].
+///
 /// ```dart
 /// EzoicOutstreamAdView(
 ///   adUnitIdentifier: '12345',
@@ -137,7 +140,7 @@ void attachEzoicOutstreamAdChannel(
 /// with a new one built from the new values.
 class EzoicOutstreamAdView extends StatefulWidget {
   /// The height before the native SDK reports the creative's size: the
-  /// outstream player is 640x360.
+  /// outstream player is at most 640x360.
   static const double defaultHeight = 360;
 
   /// The Ezoic ad unit identifier. Crosses the bridge as a string and is

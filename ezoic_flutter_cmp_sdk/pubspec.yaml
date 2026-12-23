@@ -1,6 +1,6 @@
 name: ezoic_flutter_cmp_sdk
 description: Ezoic CMP for Flutter (IAB TCF consent in GDPR regions, notice and "Do Not Sell" choice in covered US states) for Ezoic publishers whose app doesn't use Ezoic ads.
-version: 1.33.3
+version: 1.35.0
 homepage: https://github.com/ezoic/flutter-sdk/tree/master/ezoic_flutter_cmp_sdk
 publish_to: none
 
@@ -34,7 +34,7 @@ flutter:
 # Package Manager builds don't use it.
 ezoic:
   ios_sdk:
-    version: 1.33.3
+    version: 1.35.1
     sha256:
-      EzoicConsentCore: e06192a4b16e55bd8565584192c2503d74522b1bccb86e9bddc8339a9695ba2f
-      EzoicCmpSDK: f409bc6261df2e25141b3db496f318ce98da3740cb92e71f9aada2bbe9b6ef00
+      EzoicConsentCore: e1d77c7bc4390ecf04b81c44bca6c4e0ec0663122c84702a49ae23ff144d7873
+      EzoicCmpSDK: 6e7c5ff00954a4dad7365a9ef06712f45d17d1263d304312795b3c5e9d4efcb1

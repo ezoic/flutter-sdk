@@ -65,6 +65,18 @@ void main() {
       expect(fake.views.keys, [id]);
     });
 
+    // The native banner measures its host again on every refresh, so shrinking
+    // to a smaller creative would rule out the requested size from then on.
+    testWidgets('a smaller fill keeps the requested size', (tester) async {
+      await tester.pumpWidget(host(const EzoicBannerView(adUnitIdentifier: '1')));
+      await tester.pump();
+
+      await fake.sendToDart(
+          fake.singleViewId, 'onSizeChange', {'width': 300, 'height': 50});
+      await tester.pump();
+      expect(tester.getSize(find.byType(AndroidView)), const Size(300, 250));
+    });
+
     testWidgets('does not collapse when collapseOnNoFill is false',
         (tester) async {
       await tester.pumpWidget(host(const EzoicBannerView(
@@ -85,6 +97,10 @@ void main() {
           adUnitIdentifier: '1', size: EzoicBannerSize.banner),
       'collapseOnNoFill':
           const EzoicBannerView(adUnitIdentifier: '1', collapseOnNoFill: false),
+      'lazyLoadEnabled':
+          const EzoicBannerView(adUnitIdentifier: '1', lazyLoadEnabled: false),
+      'automaticSizesEnabled': const EzoicBannerView(
+          adUnitIdentifier: '1', automaticSizesEnabled: false),
     }.entries) {
       testWidgets('a ${change.key} change recreates the native banner',
           (tester) async {
@@ -107,6 +123,10 @@ void main() {
         expect(fake.views[newId]!['size'], change.value.size.toSizeString());
         expect(fake.views[newId]!['collapseOnNoFill'],
             change.value.collapseOnNoFill);
+        expect(fake.views[newId]!['lazyLoadEnabled'],
+            change.value.lazyLoadEnabled);
+        expect(fake.views[newId]!['automaticSizesEnabled'],
+            change.value.automaticSizesEnabled);
         expect(fake.channelCalls[newId]!.map((c) => c.method), ['load']);
         expect(tester.getSize(find.byType(AndroidView)),
             Size(change.value.size.width.toDouble(),

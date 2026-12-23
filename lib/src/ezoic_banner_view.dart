@@ -116,8 +116,12 @@ void attachEzoicBannerChannel(
 /// [collapseOnNoFill] is true, the widget collapses to zero size; the native
 /// banner stays mounted, so a later refresh that fills expands it again.
 ///
-/// Changing [adUnitIdentifier], [size] or [collapseOnNoFill] replaces the
-/// native banner with a new one built from the new values.
+/// A creative smaller than [size] is centered in the widget, which keeps the
+/// requested size so that later refreshes can still fill it.
+///
+/// Changing [adUnitIdentifier], [size], [collapseOnNoFill], [lazyLoadEnabled]
+/// or [automaticSizesEnabled] replaces the native banner with a new one built
+/// from the new values.
 class EzoicBannerView extends StatefulWidget {
   /// The Ezoic ad unit identifier. Crosses the bridge as a string and is
   /// coerced to a native `Int`.
@@ -131,6 +135,18 @@ class EzoicBannerView extends StatefulWidget {
   /// Defaults to `true`. Set to `false` to keep the reserved [size] on a
   /// no-fill.
   final bool collapseOnNoFill;
+
+  /// Wait to request the first ad until the banner is on screen or close to it
+  /// and the app is in the foreground.
+  ///
+  /// Defaults to `true`. Set to `false` when the app shows the banner only
+  /// after [onLoad]: a hidden banner that waits to be seen never loads.
+  final bool lazyLoadEnabled;
+
+  /// Also request smaller standard sizes that fit inside [size].
+  ///
+  /// Defaults to `true`. Set to `false` to request only [size].
+  final bool automaticSizesEnabled;
 
   /// Ignored. Ezoic sets the banner refresh interval.
   @Deprecated('Ignored: Ezoic sets the banner refresh interval.')
@@ -169,6 +185,8 @@ class EzoicBannerView extends StatefulWidget {
     required this.adUnitIdentifier,
     this.size = EzoicBannerSize.mediumRectangle,
     this.collapseOnNoFill = true,
+    this.lazyLoadEnabled = true,
+    this.automaticSizesEnabled = true,
     @Deprecated('Ignored: Ezoic sets the banner refresh interval.')
     this.refreshIntervalSeconds,
     @Deprecated('Ignored: Ezoic sets the banner refresh limit.')
@@ -197,12 +215,15 @@ class _EzoicBannerViewState extends State<EzoicBannerView> {
   /// only on a key or view-type change, never for new creation params).
   static String _identity(EzoicBannerView w) =>
       '${canonicalAdUnitIdentifier(w.adUnitIdentifier)}'
-      '|${w.size.toSizeString()}|${w.collapseOnNoFill}';
+      '|${w.size.toSizeString()}|${w.collapseOnNoFill}'
+      '|${w.lazyLoadEnabled}|${w.automaticSizesEnabled}';
 
   Map<String, dynamic> get _creationParams => {
         'adUnitIdentifier': canonicalAdUnitIdentifier(widget.adUnitIdentifier),
         'size': widget.size.toSizeString(),
         'collapseOnNoFill': widget.collapseOnNoFill,
+        'lazyLoadEnabled': widget.lazyLoadEnabled,
+        'automaticSizesEnabled': widget.automaticSizesEnabled,
       };
 
   @override
